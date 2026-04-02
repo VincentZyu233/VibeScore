@@ -1,0 +1,25 @@
+{
+  "_note": "⚠️ 以下划线 _ 开头的键值对仅用于注释，不会被程序读取",
+  "_usage": "📋 请复制此文件为 config.json 并填写实际值",
+  "server": {
+    "_description": "🌐 后端服务器配置",
+    "host": "192.168.31.233",
+    "_host_note": "后端服务器地址（网络IP或localhost）",
+    "port": 60327,
+    "_port_note": "后端服务器端口"
+  },
+  "apikey": "test",
+  "_apikey_note": "🔑 API 密钥，用于后端接口鉴权",
+  "webhook": {
+    "_description": "🔗 Webhook 服务器配置（用于接收后端登录验证通知）",
+    "host": "192.168.31.233",
+    "_host_note": "Webhook 服务器地址（网络IP或127.0.0.1）",
+    "port": 60401,
+    "_port_note": "Webhook 服务器端口"
+  },
+  "log": {
+    "_description": "📊 日志配置",
+    "level": "info",
+    "_level_note": "日志级别：debug, info, warn, error, silent"
+  }
+}
