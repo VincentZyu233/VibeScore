@@ -30,11 +30,31 @@
 
 **改进方向**：将评分维度改为**按作业配置**，存储在数据库中，管理员可在作业管理界面增删改评分维度。
 
-### 1.3 防作弊机制（Gemini 建议的延伸）
+### 1.3 评分粒度：按人为单位
+
+**决策**：评分以**个人**为单位，而非小组。
+
+**理由**：
+- 数据可靠性更高 — 数据量大，极端值影响自然被稀释
+- 防摸鱼 — 避免组长一人包办，确保每人参与
+- 可观察组内一致性 — 同组人对同一作业打分差异大说明组内判断分歧
+
+**规模估算**：
+- 约 100+ 名学生，每组 4-6 人 → 约 20+ 个小组 = 20+ 份作业
+- 每个人需要评约 20 份作业（排除本组作业）
+- 每份作业会被约 95-100 人次评分（排除本组成员）
+- 总评分次数约 2000+ 条，数据量充足
+
+**数据库设计影响**：
+- `ratings` 表唯一约束为 `(rater_user_id, rated_team_id, assignment_id)`
+- 同组不同人可以分别对同一目标小组评分
+- 每人每份作业只能评一次（可修改）
+
+### 1.4 防作弊机制（Gemini 建议的延伸）
 - **强制评语**：评分时必须填写评语（最少字数限制，如 20 字）
 - **离群值检测**：某评分与同作业平均分偏差过大时标记异常，降低权重
-- **禁止自评**：不能给自己的小组评分
-- **一次评分限制**：每个小组对另一小组每份作业只能评一次（可修改但不能重复创建）
+- **禁止自评**：不能给自己所在小组的作业评分
+- **一次评分限制**：每个人对另一小组每份作业只能评一次（可修改但不能重复创建）
 
 ---
 
@@ -97,18 +117,39 @@ CREATE TABLE rating_items (
 
 > 方案B 更规范但改动较大。考虑到当前进度，**建议先采用方案A**（加 JSON 字段），后续如有需要再拆分。
 
-### 2.3 新增表：`peer_review_progress`（可选，用于追踪互评进度）
+### 2.3 新增表：`peer_review_progress`（用于追踪互评进度）
 ```sql
 CREATE TABLE peer_review_progress (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    team_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
     assignment_id INTEGER NOT NULL,
-    reviewed_count INTEGER DEFAULT 0,   -- 已评小组数
-    total_targets INTEGER DEFAULT 0,    -- 应评小组总数
-    FOREIGN KEY (team_id) REFERENCES teams(id),
+    reviewed_count INTEGER DEFAULT 0,   -- 本人已评小组数
+    total_targets INTEGER DEFAULT 0,    -- 应评小组总数（总组数 - 本组）
+    FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (assignment_id) REFERENCES assignments(id),
-    UNIQUE(team_id, assignment_id)
+    UNIQUE(user_id, assignment_id)
 )
+```
+
+### 2.4 新增视图/查询：小组被评进度
+不单独建表，通过聚合查询实现：
+- 每个小组已收到多少人次评分
+- 距离被所有人评完还剩多少百分比
+- SQL 示例：
+```sql
+-- 某作业下各小组的被评情况
+SELECT 
+    t.id AS team_id,
+    t.name AS team_name,
+    COUNT(DISTINCT r.rater_id) AS rating_count,
+    (SELECT COUNT(*) FROM users WHERE parent_id IS NOT NULL) - 
+    (SELECT COUNT(*) FROM users WHERE parent_id = ?) AS total_possible_raters,
+    ROUND(COUNT(DISTINCT r.rater_id) * 100.0 / 
+        ((SELECT COUNT(*) FROM users WHERE parent_id IS NOT NULL) - 
+         (SELECT COUNT(*) FROM users WHERE parent_id = t.id)), 1) AS completion_pct
+FROM teams t
+LEFT JOIN ratings r ON r.rated_team_id = t.id AND r.assignment_id = ?
+GROUP BY t.id
 ```
 
 ---
@@ -124,8 +165,10 @@ CREATE TABLE peer_review_progress (
 | `DELETE` | `/api/v1/assignments/:id/dimensions/:key` | 管理员：删除评分维度 |
 | `GET` | `/api/v1/teams/other/assignments` | 获取**其他小组**的作业提交列表（用于互评） |
 | `GET` | `/api/v1/teams/:team_id/assignments/:assignment_id` | 查看指定小组指定作业的详情（含已提交文件） |
-| `POST` | `/api/v1/ratings` | 提交评分（增强版，支持动态维度） |
-| `GET` | `/api/v1/teams/:team_id/ratings/:assignment_id` | 查看本组收到的评分汇总 |
+| `POST` | `/api/v1/ratings` | 提交评分（增强版，支持动态维度，按人为单位） |
+| `GET` | `/api/v1/teams/:team_id/ratings/:assignment_id` | 查看指定小组收到的评分汇总 |
+| `GET` | `/api/v1/ratings/my-progress` | 获取当前用户的互评进度（已评X/总共Y） |
+| `GET` | `/api/v1/assignments/:id/rating-stats` | 获取某作业下各小组的被评进度统计 |
 
 ### 3.2 修改接口
 
@@ -134,13 +177,14 @@ CREATE TABLE peer_review_progress (
 
 ### 3.3 评分提交逻辑
 ```
-1. 验证调用者身份（rater_id）
+1. 验证调用者身份（rater_user_id）
 2. 确认 rated_team_id ≠ rater 所在小组（禁止自评）
 3. 确认 rated_team 已提交该作业（不能评空作业）
-4. 确认尚未评过（或执行更新）
+4. 确认该用户尚未对该目标小组评过（或执行更新）
 5. 验证评语长度 ≥ 20 字
 6. 验证所有必填维度都有分数
 7. 保存评分，计算总分
+8. 更新 peer_review_progress 表的 reviewed_count
 ```
 
 ---
@@ -149,10 +193,13 @@ CREATE TABLE peer_review_progress (
 
 ### 4.1 新增页面：`PeerReview.tsx`
 - 侧边栏新增"小组互评"按钮（所有登录用户可见）
+- 顶部显示互评进度条："已评 X / Y 组"（个人进度）
 - 列表展示其他小组的已提交作业
+- 每个小组卡片显示被评进度："已收到 Z 人次评分 / 约 W 人次"（百分比）
 - 点击展开 → 显示作业详情（文件预览）+ 评分表单
 - 评分表单根据该作业的 `rating_dimensions` 动态渲染
 - 已评过的小组显示"已评分"标识 + 可查看/修改自己的评分
+- 评分提交后实时更新进度条
 
 ### 4.2 修改页面：`AdminAssignments.tsx`
 - 创建/编辑作业时，增加"评分维度配置"区域
@@ -161,8 +208,9 @@ CREATE TABLE peer_review_progress (
 
 ### 4.3 新增页面：`RatingSummary.tsx`（可选）
 - 查看本组收到的评分汇总
-- 显示各维度的平均分、最高分、最低分
+- 显示各维度的平均分、最高分、最低分、评分人数
 - 显示评语列表（匿名或署名，取决于配置）
+- 显示被评进度：已收到 X 人次评分，完成率 Y%
 
 ### 4.4 侧边栏变更（`Home.tsx`）
 ```
@@ -194,9 +242,10 @@ CREATE TABLE peer_review_progress (
 
 ### Phase 3：防作弊与体验优化
 11. 后端：离群值检测算法
-12. 后端：评分汇总统计接口
+12. 后端：评分汇总统计接口 + 被评进度接口
 13. 前端：`RatingSummary.tsx` 本组评分汇总页
-14. 前端：互评进度指示（已评 X/Y 组）
+14. 前端：互评进度指示（个人已评 X/Y + 各组被评百分比）
+15. 前端：侧边栏显示全局互评完成概况
 
 ---
 
