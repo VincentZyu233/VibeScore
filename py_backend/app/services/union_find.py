@@ -141,3 +141,21 @@ class UnionFind:
             teams.append(members)
 
         return teams
+
+    def get_team_display_name(self, user_id: int) -> str | None:
+        """获取小组显示名称"""
+        root = self.find(user_id)
+        user = self.db.fetchone(
+            "SELECT team_display_name FROM users WHERE id = ?",
+            (root,),
+        )
+        return user["team_display_name"] if user else None
+
+    def set_team_display_name(self, user_id: int, new_name: str) -> tuple[bool, str]:
+        """设置小组显示名称（任意成员都可以修改）"""
+        root = self.find(user_id)
+        self.db.execute(
+            "UPDATE users SET team_display_name = ? WHERE id = ?",
+            (new_name, root),
+        )
+        return True, "组名修改成功"

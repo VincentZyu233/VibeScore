@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends
+from typing import List
 from pydantic import BaseModel
 
 from app.core.database import get_db
-from app.api.v1.deps import optional_apikey
+from app.api.v1.deps import verify_apikey, optional_apikey
 
 router = APIRouter()
 
@@ -14,32 +15,34 @@ class UserInfo(BaseModel):
     platform: str
     name: str | None
     nickname: str | None
+    is_captain: bool
 
 
 class UsersResponse(BaseModel):
     success: bool
-    users: list[UserInfo]
+    users: List[UserInfo]
 
 
-@router.get("/users", response_model=UsersResponse)
-async def get_users(_: str = Depends(optional_apikey)):
+@router.get("/", response_model=UsersResponse)
+async def get_users(_: str = Depends(optional_apikey)) -> UsersResponse:
+    """获取用户列表"""
     db = get_db()
-
     users = db.fetchall(
-        "SELECT id, student_id, user_id, platform, name, nickname FROM users ORDER BY id",
+        "SELECT id, student_id, user_id, platform, name, nickname, is_captain, parent_id FROM users"
     )
-
     return UsersResponse(
         success=True,
         users=[
             UserInfo(
-                id=user["id"],
-                student_id=user["student_id"],
-                user_id=user["user_id"],
-                platform=user["platform"],
-                name=user["name"],
-                nickname=user["nickname"],
+                id=u["id"],
+                student_id=u["student_id"],
+                user_id=u["user_id"],
+                platform=u["platform"],
+                name=u["name"],
+                nickname=u["nickname"],
+                is_captain=bool(u["is_captain"]),
+                parent_id=u["parent_id"],
             )
-            for user in users
+            for u in users
         ],
     )

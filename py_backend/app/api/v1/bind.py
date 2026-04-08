@@ -28,7 +28,7 @@ class BindNameRequest(BaseModel):
     nickname: str | None = None
 
 
-@router.post("/bind/student_id", response_model=BindResponse)
+@router.post("/student_id", response_model=BindResponse)
 async def bind_student(request: BindRequest, _: str = Depends(verify_apikey)):
     db = get_db()
 
@@ -68,7 +68,7 @@ async def bind_student(request: BindRequest, _: str = Depends(verify_apikey)):
     return BindResponse(success=True, message="绑定成功", user_id=result.lastrowid)
 
 
-@router.post("/bind/name", response_model=BindResponse)
+@router.post("/name", response_model=BindResponse)
 async def bind_name(request: BindNameRequest, _: str = Depends(verify_apikey)):
     db = get_db()
 

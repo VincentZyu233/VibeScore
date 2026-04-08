@@ -1,0 +1,195 @@
+.assignment-submit {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 40px;
+  padding: 30px;
+  background: linear-gradient(135deg, #3b82f6 0%, #ec4899 100%);
+  border-radius: 10px;
+  color: white;
+}
+
+.page-header h1 {
+  margin: 0 0 10px 0;
+  font-size: 2.5em;
+}
+
+.page-header p {
+  margin: 0;
+  font-size: 1.1em;
+  opacity: 0.9;
+}
+
+.assignment-info {
+  margin-bottom: 30px;
+  padding: 25px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #007bff;
+}
+
+.assignment-info h2 {
+  margin: 0 0 20px 0;
+  color: #333;
+}
+
+.requirements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.requirement-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 15px;
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.requirement-icon {
+  font-size: 1.5em;
+  flex-shrink: 0;
+}
+
+.requirement-item strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #333;
+}
+
+.requirement-item p {
+  margin: 0;
+  color: #666;
+  font-size: 0.9em;
+}
+
+.file-requirements {
+  margin-bottom: 30px;
+  padding: 25px;
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
+  border-radius: 8px;
+}
+
+.file-requirements h3 {
+  margin: 0 0 20px 0;
+  color: #856404;
+}
+
+.requirements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.file-requirement {
+  display: flex;
+  gap: 15px;
+  padding: 20px;
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.file-icon {
+  font-size: 2em;
+  flex-shrink: 0;
+}
+
+.file-details h4 {
+  margin: 0 0 10px 0;
+  color: #333;
+}
+
+.file-details ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.file-details li {
+  margin: 5px 0;
+  color: #666;
+  font-size: 0.9em;
+  position: relative;
+  padding-left: 15px;
+}
+
+.file-details li:before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: #28a745;
+}
+
+.submission-tips {
+  margin-top: 30px;
+  padding: 20px;
+  background: #d4edda;
+  border: 1px solid #c3e6cb;
+  border-radius: 8px;
+}
+
+.submission-tips h3 {
+  margin: 0 0 15px 0;
+  color: #155724;
+}
+
+.submission-tips ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #155724;
+}
+
+.submission-tips li {
+  margin: 8px 0;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .assignment-submit {
+    padding: 10px;
+  }
+  
+  .page-header {
+    padding: 20px;
+  }
+  
+  .page-header h1 {
+    font-size: 2em;
+  }
+  
+  .requirements {
+    grid-template-columns: 1fr;
+  }
+  
+  .requirements-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .assignment-info,
+  .file-requirements {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .requirement-item,
+  .file-requirement {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .requirement-icon,
+  .file-icon {
+    align-self: center;
+  }
+}

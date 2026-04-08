@@ -32,6 +32,17 @@ class TeamConfig:
 
 
 @dataclass
+class AdminConfig:
+    student_ids: list[str] = field(default_factory=list)
+
+
+@dataclass
+class UploadConfig:
+    directory: str = "uploads"
+    max_size: int = 100 * 1024 * 1024  # 100MB
+
+
+@dataclass
 class Config:
     server: ServerConfig = field(default_factory=lambda: ServerConfig())
     database: DatabaseConfig = field(default_factory=lambda: DatabaseConfig())
@@ -39,6 +50,8 @@ class Config:
     apikey: str = "test"
     webhook: WebhookConfig = field(default_factory=lambda: WebhookConfig())
     team: TeamConfig = field(default_factory=lambda: TeamConfig())
+    upload: UploadConfig = field(default_factory=lambda: UploadConfig())
+    admin: AdminConfig = field(default_factory=lambda: AdminConfig())
 
 
 _config: Config | None = None
@@ -60,6 +73,7 @@ def load_config(config_path: str | None = None) -> Config:
 
     server_data = data.get("server", {})
     team_data = data.get("team", {})
+    admin_data = data.get("admin", {})
     _config = Config(
         server=ServerConfig(
             host=server_data.get("host", "0.0.0.0"),
@@ -80,6 +94,9 @@ def load_config(config_path: str | None = None) -> Config:
         team=TeamConfig(
             min_size=team_data.get("min_size", 1),
             max_size=team_data.get("max_size", 10),
+        ),
+        admin=AdminConfig(
+            student_ids=admin_data.get("student_ids", []),
         ),
     )
 

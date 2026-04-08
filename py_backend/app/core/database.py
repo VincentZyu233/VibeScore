@@ -63,6 +63,7 @@ class Database:
                     is_captain BOOLEAN DEFAULT FALSE,
                     team_size INTEGER DEFAULT 1,
                     role TEXT DEFAULT 'student' CHECK(role IN ('student', 'teacher')),
+                    team_display_name TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE(platform, user_id)
@@ -119,6 +120,7 @@ class Database:
                     submission_id INTEGER NOT NULL,
                     file_type TEXT NOT NULL CHECK(file_type IN ('plan', 'video', 'report')),
                     file_path TEXT NOT NULL,
+                    original_filename TEXT,
                     file_size INTEGER,
                     mime_type TEXT,
                     uploaded_by INTEGER NOT NULL,
@@ -166,3 +168,27 @@ def get_db() -> Database:
 def init_db():
     db = get_db()
     db.init_tables()
+
+    # Migration: add original_filename column if it doesn't exist
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(files)").fetchall()]
+        if "original_filename" not in columns:
+            conn.execute("ALTER TABLE files ADD COLUMN original_filename TEXT")
+
+    # Migration: add submission_message column to submissions table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(submissions)").fetchall()]
+        if "submission_message" not in columns:
+            conn.execute("ALTER TABLE submissions ADD COLUMN submission_message TEXT DEFAULT ''")
+
+    # Migration: add file_requirements column to assignments table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(assignments)").fetchall()]
+        if "file_requirements" not in columns:
+            conn.execute("ALTER TABLE assignments ADD COLUMN file_requirements TEXT DEFAULT NULL")
+
+    # Migration: add team_display_name column to users table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "team_display_name" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN team_display_name TEXT")

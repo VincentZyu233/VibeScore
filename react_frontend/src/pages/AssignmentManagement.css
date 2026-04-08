@@ -1,0 +1,77 @@
+.assignment-mgmt-page {
+  padding: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.assignment-mgmt-loading {
+  text-align: center;
+  padding: 48px;
+  color: #6b7280;
+}
+
+.empty {
+  text-align: center;
+  padding: 48px;
+  color: #6b7280;
+}
+
+.assignments-table {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.table-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  padding: 16px 20px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  font-weight: 600;
+  font-size: 14px;
+  color: #374151;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  align-items: center;
+}
+
+.table-row:last-child {
+  border-bottom: none;
+}
+
+.assignment-mgmt-page .assignment-title {
+  font-size: 14px;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.assignment-mgmt-page .assignment-deadline {
+  font-size: 14px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.assignment-mgmt-page .status-badge {
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.assignment-mgmt-page .status-badge.open {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.assignment-mgmt-page .status-badge.closed {
+  background: #f3f4f6;
+  color: #6b7280;
+}

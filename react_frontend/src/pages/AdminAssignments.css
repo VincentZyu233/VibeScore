@@ -1,0 +1,414 @@
+.admin-page {
+  padding: 24px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.admin-loading {
+  text-align: center;
+  padding: 48px;
+  color: #6b7280;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 24px;
+}
+
+.add-btn {
+  padding: 10px 20px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+
+.add-btn:hover {
+  background: #2563eb;
+}
+
+.assignment-form {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.assignment-form h3 {
+  margin: 0 0 20px 0;
+  font-size: 18px;
+  color: #1f2937;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 6px;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.submit-btn {
+  padding: 10px 20px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: #2563eb;
+}
+
+.cancel-btn {
+  padding: 10px 20px;
+  background: #fce7f3;
+  color: #ec4899;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cancel-btn:hover {
+  background: #fbcfe8;
+}
+
+/* File configuration panel */
+.file-config-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #0369a1;
+  transition: background 0.2s;
+}
+
+.file-config-toggle:hover {
+  background: #e0f2fe;
+}
+
+.toggle-arrow {
+  transition: transform 0.2s;
+  font-size: 12px;
+}
+
+.toggle-arrow.open {
+  transform: rotate(180deg);
+}
+
+.file-config-panel {
+  margin-top: 8px;
+  padding: 16px;
+  background: #fafafa;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.file-slot-row {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.file-slot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.remove-slot-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.remove-slot-btn:hover {
+  background: #fef2f2;
+}
+
+.file-slot-fields {
+  display: grid;
+  grid-template-columns: 1fr 80px;
+  gap: 12px;
+}
+
+.field-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.field-group input,
+.field-group select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.field-group input:focus,
+.field-group select:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.field-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.add-slot-btn {
+  width: 100%;
+  padding: 10px;
+  background: white;
+  border: 2px dashed #d1d5db;
+  border-radius: 8px;
+  color: #6b7280;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-slot-btn:hover {
+  border-color: #3b82f6;
+  color: #3b82f6;
+  background: #eff6ff;
+}
+
+.assignments-table {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.table-header {
+  display: grid;
+  grid-template-columns: 1.5fr 2fr 1.5fr 0.8fr 1fr;
+  padding: 16px 20px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  font-weight: 600;
+  font-size: 14px;
+  color: #374151;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 1.5fr 2fr 1.5fr 0.8fr 1fr;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  align-items: center;
+}
+
+.table-row:last-child {
+  border-bottom: none;
+}
+
+.table-row .title {
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.table-row .desc {
+  color: #6b7280;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-row .deadline {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.table-row .status-badge {
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.table-row .status-badge.open {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.table-row .status-badge.closed {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.table-row .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.table-row .actions button {
+  padding: 6px 12px;
+  font-size: 12px;
+  border: 1px solid #3b82f6;
+  border-radius: 4px;
+  background: white;
+  color: #3b82f6;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.table-row .actions button:hover {
+  background: #3b82f6;
+  color: white;
+}
+
+.table-row .actions button.delete {
+  color: #ef4444;
+  border-color: #fecaca;
+}
+
+.table-row .actions button.delete:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.message.success {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .admin-page {
+    padding: 12px;
+  }
+  
+  .page-title {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+  
+  .add-btn {
+    padding: 8px 16px;
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+  
+  .assignment-form {
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  
+  .assignment-form h3 {
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  
+  .form-actions {
+    flex-direction: column;
+  }
+  
+  .form-actions button {
+    width: 100%;
+    padding: 10px;
+  }
+  
+  .assignments-table {
+    overflow-x: auto;
+  }
+  
+  .table-header {
+    min-width: 700px;
+    padding: 12px 16px;
+    font-size: 12px;
+  }
+  
+  .table-row {
+    min-width: 700px;
+    padding: 12px 16px;
+  }
+  
+  .table-row .desc {
+    font-size: 12px;
+  }
+  
+  .table-row .deadline {
+    font-size: 12px;
+  }
+  
+  .table-row .actions button {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}

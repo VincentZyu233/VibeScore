@@ -5,6 +5,8 @@ export interface UserInfo {
   platform: string
   name: string | null
   nickname: string | null
+  is_captain?: boolean
+  parent_id?: string
 }
 
 export interface LoginResponse {

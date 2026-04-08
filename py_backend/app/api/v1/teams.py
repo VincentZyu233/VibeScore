@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from typing import Optional
+from pathlib import Path
 
 from app.core.database import get_db
 from app.api.v1.deps import verify_apikey, optional_apikey
 from app.services.union_find import UnionFind
+from app.api.v1.assignments import TeamAssignmentsResponse, TeamAssignmentResponse, SubmissionDetail, FileInfo
 
 router = APIRouter()
 
@@ -60,7 +62,18 @@ class TeamListResponse(BaseModel):
     teams: list[list[UserInfo]]
 
 
-@router.post("/teams/join", response_model=JoinResponse)
+class RenameTeamRequest(BaseModel):
+    user_id: int
+    new_team_name: str
+
+
+class RenameTeamResponse(BaseModel):
+    success: bool
+    message: str
+    team_name: Optional[str] = None
+
+
+@router.post("/join", response_model=JoinResponse)
 async def join_team(request: JoinRequest, _: str = Depends(verify_apikey)):
     uf = UnionFind()
     success, message = uf.union(request.user_id, request.target_user_id)
@@ -72,21 +85,31 @@ async def join_team(request: JoinRequest, _: str = Depends(verify_apikey)):
     return JoinResponse(success=False, message=message)
 
 
-@router.post("/teams/set_captain", response_model=SetCaptainResponse)
+@router.post("/set_captain", response_model=SetCaptainResponse)
 async def set_captain(request: SetCaptainRequest, _: str = Depends(verify_apikey)):
     uf = UnionFind()
     success, message = uf.set_captain(request.user_id, request.captain_id)
     return SetCaptainResponse(success=success, message=message)
 
 
-@router.post("/teams/leave", response_model=LeaveResponse)
+@router.post("/leave", response_model=LeaveResponse)
 async def leave_team(request: LeaveRequest, _: str = Depends(verify_apikey)):
     uf = UnionFind()
     success, message = uf.leave_team(request.user_id)
     return LeaveResponse(success=success, message=message)
 
 
-@router.get("/teams/my", response_model=TeamResponse)
+@router.post("/rename", response_model=RenameTeamResponse)
+async def rename_team(request: RenameTeamRequest, _: str = Depends(verify_apikey)):
+    uf = UnionFind()
+    success, message = uf.set_team_display_name(request.user_id, request.new_team_name)
+    if success:
+        team_name = uf.get_team_display_name(request.user_id)
+        return RenameTeamResponse(success=True, message=message, team_name=team_name)
+    return RenameTeamResponse(success=False, message=message)
+
+
+@router.get("/my", response_model=TeamResponse)
 async def get_my_team(user_id: int, _: str = Depends(verify_apikey)):
     uf = UnionFind()
     members = uf.get_team_members(user_id)
@@ -123,7 +146,7 @@ async def get_my_team(user_id: int, _: str = Depends(verify_apikey)):
     )
 
 
-@router.get("/teams/{user_id}", response_model=TeamResponse)
+@router.get("/{user_id}", response_model=TeamResponse)
 async def get_team(user_id: int, _: str = Depends(optional_apikey)):
     uf = UnionFind()
     members = uf.get_team_members(user_id)
@@ -160,7 +183,7 @@ async def get_team(user_id: int, _: str = Depends(optional_apikey)):
     )
 
 
-@router.get("/teams", response_model=TeamListResponse)
+@router.get("/", response_model=TeamListResponse)
 async def get_all_teams(_: str = Depends(optional_apikey)):
     uf = UnionFind()
     teams = uf.get_all_teams()
@@ -184,3 +207,60 @@ async def get_all_teams(_: str = Depends(optional_apikey)):
             if len(team) > 0
         ],
     )
+
+
+@router.get("/{team_id}/assignments", response_model=TeamAssignmentsResponse)
+async def get_team_assignments(team_id: int, _: str = Depends(verify_apikey)):
+    db = get_db()
+    assignments = db.fetchall(
+        "SELECT id, title, description, deadline, status, file_requirements FROM assignments ORDER BY created_at DESC"
+    )
+
+    result = []
+    for a in assignments:
+        submission = db.fetchone(
+            "SELECT id, submitted_at, status, submission_message FROM submissions WHERE team_id = ? AND assignment_id = ?",
+            (team_id, a["id"]),
+        )
+
+        files = []
+        if submission:
+            file_rows = db.fetchall(
+                "SELECT file_type, file_path, original_filename FROM files WHERE submission_id = ?",
+                (submission["id"],),
+            )
+            for f in file_rows:
+                files.append(
+                    FileInfo(
+                        file_type=f["file_type"],
+                        file_path=f["file_path"],
+                        file_name=f["original_filename"] or Path(f["file_path"]).name,
+                        uuid_filename=Path(f["file_path"]).name,
+                    )
+                )
+
+        result.append(
+            TeamAssignmentResponse(
+                assignment_id=a["id"],
+                title=a["title"],
+                description=a["description"],
+                deadline=a["deadline"],
+                status=a["status"],
+                submitted=submission is not None,
+                file_requirements=a.get("file_requirements"),
+                submission=(
+                    SubmissionDetail(
+                        id=submission["id"],
+                        assignment_id=a["id"],
+                        submitted_at=submission["submitted_at"],
+                        status=submission["status"],
+                        submission_message=submission.get("submission_message", ""),
+                        files=files,
+                    )
+                    if submission
+                    else None
+                ),
+            )
+        )
+
+    return TeamAssignmentsResponse(success=True, assignments=result)

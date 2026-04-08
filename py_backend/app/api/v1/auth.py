@@ -25,6 +25,8 @@ class LoginResponse(BaseModel):
 
 class VerifyRequest(BaseModel):
     code: str
+    platform: str
+    user_id: str
 
 
 class VerifyResponse(BaseModel):
@@ -59,7 +61,7 @@ def verify_code(code: str) -> Optional[str]:
     return data["student_id"]
 
 
-@router.post("/auth/login", response_model=LoginResponse)
+@router.post("/login", response_model=LoginResponse)
 async def login(request: LoginRequest, _: str = Depends(verify_apikey)):
     db = get_db()
 
@@ -104,7 +106,7 @@ async def send_webhook(student_id: str, token: str, user_id: int):
         print(f"Failed to send webhook: {e}")
 
 
-@router.post("/auth/verify", response_model=VerifyResponse)
+@router.post("/verify", response_model=VerifyResponse)
 async def verify(request: VerifyRequest, _: str = Depends(verify_apikey)):
     student_id = verify_code(request.code)
 
@@ -114,19 +116,31 @@ async def verify(request: VerifyRequest, _: str = Depends(verify_apikey)):
             message="验证码无效或已过期",
         )
 
-    del _codes_store[request.code]
-
+    # Verify that the caller's platform+user_id matches the student_id
     db = get_db()
-    user = db.fetchone(
-        "SELECT id, name FROM users WHERE student_id = ?",
-        (student_id,),
+    caller = db.fetchone(
+        "SELECT id, student_id FROM users WHERE platform = ? AND user_id = ?",
+        (request.platform, request.user_id),
     )
 
-    token = secrets.token_urlsafe(32)
-    user_id = user["id"] if user else None
+    if not caller:
+        return VerifyResponse(
+            success=False,
+            message="用户未绑定，请先绑定学号",
+        )
 
-    if user_id:
-        await send_webhook(student_id, token, user_id)
+    if caller["student_id"] != student_id:
+        return VerifyResponse(
+            success=False,
+            message="验证码与当前账号不匹配",
+        )
+
+    del _codes_store[request.code]
+
+    token = secrets.token_urlsafe(32)
+    user_id = caller["id"]
+
+    await send_webhook(student_id, token, user_id)
 
     return VerifyResponse(
         success=True,

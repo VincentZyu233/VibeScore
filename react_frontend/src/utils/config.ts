@@ -57,3 +57,8 @@ export const getWebhookUrl = () => {
   const { webhook } = config
   return `http://${webhook.host}:${webhook.port}`
 }
+
+export const getUploadsBaseUrl = () => {
+  const { server } = config
+  return `http://${server.host}:${server.port}/uploads`
+}

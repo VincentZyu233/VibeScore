@@ -30,7 +30,7 @@ class FileInfo(BaseModel):
 @router.post("/files/upload", response_model=FileResponse)
 async def upload_file(
     assignment_id: int = Form(...),
-    file_type: str = Form(..., regex="^(plan|video|report)$"),
+    file_type: str = Form(..., pattern="^(plan|video|report)$"),
     file: UploadFile = File(...),
     _: str = Depends(verify_apikey)
 ):

@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getApiBaseUrl, getWebhookUrl } from '../utils/config'
+import { getApiBaseUrl, getWebhookUrl, getUploadsBaseUrl } from '../utils/config'
 
 const { baseUrl, apikey } = getApiBaseUrl()
 const webhookUrl = getWebhookUrl()
@@ -42,7 +42,8 @@ export interface UserInfo {
   platform: string
   name: string | null
   nickname: string | null
-  is_captain: boolean
+  is_captain?: boolean
+  parent_id?: string
 }
 
 export interface UsersResponse {
@@ -121,5 +122,218 @@ export const getAllTeams = async (): Promise<UserInfo[][]> => {
     return response.data.teams || []
   } catch {
     return []
+  }
+}
+
+export interface Assignment {
+  id: number
+  title: string
+  description: string | null
+  deadline: string | null
+  status: string
+  file_requirements?: string | null
+}
+
+export interface FileInfo {
+  file_type: string
+  file_path: string
+  file_name: string
+  uuid_filename?: string
+}
+
+export const getFileUrl = (filePath: string): string => {
+  const uploadsBase = getUploadsBaseUrl()
+  // file_path may already include "uploads/" prefix, strip it to avoid duplication
+  const cleanPath = filePath.replace(/^uploads\//, '')
+  return `${uploadsBase}/${cleanPath}`
+}
+
+export const fetchFileContent = async (filePath: string): Promise<string> => {
+  const url = getFileUrl(filePath)
+  const response = await axios.get(url)
+  return response.data
+}
+
+export interface Submission {
+  id: number
+  assignment_id: number
+  submitted_at: string
+  status: string
+  submission_message: string
+  files: FileInfo[]
+}
+
+export interface TeamAssignment {
+  assignment_id: number
+  title: string
+  description: string | null
+  deadline: string | null
+  status: string
+  submitted: boolean
+  submission: Submission | null
+  file_requirements?: string | null
+}
+
+export interface TeamAssignmentsResponse {
+  success: boolean
+  assignments: TeamAssignment[]
+}
+
+export interface SubmitResponse {
+  success: boolean
+  message: string
+  submission_id?: number
+}
+
+export const getAssignments = async (): Promise<Assignment[]> => {
+  try {
+    const response = await axios.get<{ success: boolean; assignments: Assignment[] }>(`${baseUrl}/api/v1/assignments/`, {
+      headers: { 'X-API-Key': apikey }
+    })
+    return response.data.assignments || []
+  } catch {
+    return []
+  }
+}
+
+export const getTeamAssignments = async (teamId: number): Promise<TeamAssignment[]> => {
+  try {
+    const response = await axios.get<TeamAssignmentsResponse>(`${baseUrl}/api/v1/teams/${teamId}/assignments`, {
+      headers: { 'X-API-Key': apikey }
+    })
+    return response.data.assignments || []
+  } catch {
+    return []
+  }
+}
+
+export const submitAssignment = async (
+  teamId: number,
+  assignmentId: number,
+  userId: number,
+  files: { plan?: File; report?: File; video?: File },
+  submissionMessage?: string,
+  onOverallProgress?: (progress: number, stage: string) => void
+): Promise<SubmitResponse> => {
+  try {
+    const formData = new FormData()
+    formData.append('team_id', teamId.toString())
+    formData.append('assignment_id', assignmentId.toString())
+    formData.append('user_id', userId.toString())
+    if (submissionMessage) formData.append('submission_message', submissionMessage)
+    if (files.plan) formData.append('plan', files.plan)
+    if (files.report) formData.append('report', files.report)
+    if (files.video) formData.append('video', files.video)
+
+    // Calculate total size for overall progress
+    const totalSize = (files.plan?.size || 0) + (files.report?.size || 0) + (files.video?.size || 0)
+    let uploadedSize = 0
+
+    const response = await axios.post<SubmitResponse>(`${baseUrl}/api/v1/assignments/submit`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'X-API-Key': apikey,
+      },
+      onUploadProgress: (progressEvent) => {
+        if (!totalSize || !onOverallProgress) return
+
+        const currentLoaded = uploadedSize + progressEvent.loaded
+        const overallPercent = Math.round((currentLoaded * 100) / totalSize)
+
+        // Determine stage based on which file is likely uploading
+        let stage = '正在上传...'
+        if (files.video && (files.plan || files.report)) {
+          const planReportSize = (files.plan?.size || 0) + (files.report?.size || 0)
+          if (currentLoaded < planReportSize) {
+            stage = '正在上传文档...'
+          } else {
+            stage = '正在上传视频...'
+          }
+        }
+
+        onOverallProgress(Math.min(overallPercent, 99), stage)
+      },
+    })
+
+    if (onOverallProgress) {
+      onOverallProgress(100, '上传完成！')
+    }
+    return response.data
+  } catch {
+    return { success: false, message: '提交失败' }
+  }
+}
+
+export interface RenameTeamResponse {
+  success: boolean
+  message: string
+  team_name?: string
+}
+
+export const renameTeam = async (userId: number, newName: string): Promise<RenameTeamResponse> => {
+  try {
+    const response = await apiClient.post<RenameTeamResponse>('/api/v1/teams/rename', {
+      user_id: userId,
+      new_team_name: newName,
+    })
+    return response.data
+  } catch {
+    return { success: false, message: '修改组名失败' }
+  }
+}
+
+export interface CreateAssignmentRequest {
+  title: string
+  description?: string
+  deadline?: string
+  status: string
+}
+
+export const createAssignment = async (
+  userId: number,
+  data: CreateAssignmentRequest
+): Promise<{ success: boolean; message: string; assignment_id?: number }> => {
+  try {
+    const response = await axios.post<{ success: boolean; message: string; assignment_id?: number }>(
+      `${baseUrl}/api/v1/assignments/admin/create?user_id=${userId}`,
+      data,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '创建失败' }
+  }
+}
+
+export const updateAssignment = async (
+  userId: number,
+  assignmentId: number,
+  data: Partial<CreateAssignmentRequest>
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await axios.post<{ success: boolean; message: string }>(
+      `${baseUrl}/api/v1/assignments/admin/update/${assignmentId}?user_id=${userId}`,
+      data,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '更新失败' }
+  }
+}
+
+export const deleteAssignment = async (
+  userId: number,
+  assignmentId: number
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await axios.post<{ success: boolean; message: string }>(
+      `${baseUrl}/api/v1/assignments/admin/delete/${assignmentId}?user_id=${userId}`,
+      {},
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '删除失败' }
   }
 }
