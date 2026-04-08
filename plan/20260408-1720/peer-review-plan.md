@@ -15,10 +15,45 @@
 
 ## 一、核心需求
 
-### 1.1 新增"互评"Tab
-- 所有已登录用户可见
-- 展示**其他小组**已提交的作业列表（不展示自己的小组）
-- 点击可展开查看详情 + 评分表单
+### 1.1 新增两个Tab：作业展示 + 评分
+
+#### Tab A：`作业展示`（公开，无需登录）
+- **所有用户（含游客）可见**
+- 展示**所有小组**已提交的作业列表（包括本组和其他组）
+- 每个小组卡片显示：
+  - 小组名称、成员列表
+  - 已提交的作业及文件类型（计划/视频/报告）
+  - 被评进度："已收到 X 人次评分"
+  - 评分汇总概览（平均分，可选）
+- 点击小组卡片 → 跳转到评分Tab，URL带参 `?tab=peer_review&assignment_id=xxx`
+
+#### Tab B：`小组互评`（需登录）
+- **仅已登录用户可见**
+- 通过 URL 参数 `?tab=peer_review&assignment_id=xxx` 进入
+- 如果带了 `peer_review` tab 但没传 `assignment_id`，自动跳转到**最小可用作业ID**
+- 页面布局：
+  - 左侧：其他小组的作业列表（与Tab A类似，但高亮显示自己所在小组）
+  - 右侧：选中小组的作业详情 + 评分表单
+- 顶部显示个人互评进度："已评 X / Y 组"
+- 已评过的小组显示"已评分"标识，点击查看/修改自己的评分
+
+#### URL 路由设计
+```
+?tab=assignment_show                          # 作业展示（公开）
+?tab=peer_review                              # 互评页面，无 assignment_id → 跳转最小可用作业
+?tab=peer_review&assignment_id=1              # 互评页面，定位到作业 ID=1
+```
+
+#### 侧边栏导航（更新后）
+```
+成员列表
+小组关系图
+我的作业
+作业列表
+作业展示          ← 新增（公开）
+小组互评          ← 新增（需登录）
+作业管理 [管理only]
+```
 
 ### 1.2 评分维度（可配置）
 现有评分维度（硬编码在 `ratings` 表和 `ratings.py`）：
@@ -163,8 +198,10 @@ GROUP BY t.id
 | `GET` | `/api/v1/assignments/:id/dimensions` | 获取某作业的评分维度配置 |
 | `POST` | `/api/v1/assignments/:id/dimensions` | 管理员：为作业添加/更新评分维度 |
 | `DELETE` | `/api/v1/assignments/:id/dimensions/:key` | 管理员：删除评分维度 |
-| `GET` | `/api/v1/teams/other/assignments` | 获取**其他小组**的作业提交列表（用于互评） |
+| `GET` | `/api/v1/teams/all/assignments` | 获取**所有小组**的作业提交列表（公开，用于作业展示Tab） |
+| `GET` | `/api/v1/teams/other/assignments` | 获取**其他小组**的作业提交列表（需登录，用于互评Tab左侧列表） |
 | `GET` | `/api/v1/teams/:team_id/assignments/:assignment_id` | 查看指定小组指定作业的详情（含已提交文件） |
+| `GET` | `/api/v1/assignments/min-available` | 获取最小可用的作业ID（用于无 assignment_id 时的默认跳转） |
 | `POST` | `/api/v1/ratings` | 提交评分（增强版，支持动态维度，按人为单位） |
 | `GET` | `/api/v1/teams/:team_id/ratings/:assignment_id` | 查看指定小组收到的评分汇总 |
 | `GET` | `/api/v1/ratings/my-progress` | 获取当前用户的互评进度（已评X/总共Y） |
@@ -191,34 +228,47 @@ GROUP BY t.id
 
 ## 四、前端变更
 
-### 4.1 新增页面：`PeerReview.tsx`
-- 侧边栏新增"小组互评"按钮（所有登录用户可见）
-- 顶部显示互评进度条："已评 X / Y 组"（个人进度）
-- 列表展示其他小组的已提交作业
-- 每个小组卡片显示被评进度："已收到 Z 人次评分 / 约 W 人次"（百分比）
-- 点击展开 → 显示作业详情（文件预览）+ 评分表单
+### 4.1 新增页面：`AssignmentShow.tsx`（作业展示，公开）
+- 无需登录即可访问
+- 网格/列表形式展示所有小组及其作业提交情况
+- 每个小组卡片显示：组名、成员数、已提交文件类型、被评人次
+- 点击卡片 → 跳转到 `?tab=peer_review&assignment_id=xxx`
+
+### 4.2 新增页面：`PeerReview.tsx`（小组互评，需登录）
+- 侧边栏新增"小组互评"按钮（仅登录后可见）
+- 读取 URL 参数 `assignment_id`，若无则请求 `/assignments/min-available` 获取默认值
+- 双栏布局：
+  - 左栏：其他小组列表（高亮本组），显示各小组被评进度
+  - 右栏：选中小组的作业详情（文件预览）+ 评分表单
+- 顶部显示个人互评进度条："已评 X / Y 组"
 - 评分表单根据该作业的 `rating_dimensions` 动态渲染
 - 已评过的小组显示"已评分"标识 + 可查看/修改自己的评分
 - 评分提交后实时更新进度条
 
-### 4.2 修改页面：`AdminAssignments.tsx`
+### 4.3 修改页面：`Home.tsx`
+- 侧边栏新增两个入口："作业展示"（公开）、"小组互评"（需登录）
+- Tab 类型新增：`assignment-show` 和 `peer_review`
+- `peer_review` tab 需要读取并处理 `assignment_id` URL参数
+
+### 4.4 修改页面：`AdminAssignments.tsx`
 - 创建/编辑作业时，增加"评分维度配置"区域
 - 可添加/删除/排序评分维度
 - 每个维度可设置：名称、键名、满分、权重
 
-### 4.3 新增页面：`RatingSummary.tsx`（可选）
+### 4.5 新增页面：`RatingSummary.tsx`（可选）
 - 查看本组收到的评分汇总
 - 显示各维度的平均分、最高分、最低分、评分人数
 - 显示评语列表（匿名或署名，取决于配置）
 - 显示被评进度：已收到 X 人次评分，完成率 Y%
 
-### 4.4 侧边栏变更（`Home.tsx`）
+### 4.6 侧边栏变更（`Home.tsx`）
 ```
 成员列表
 小组关系图
 我的作业
 作业列表
-小组互评  ← 新增
+作业展示          ← 新增（公开）
+小组互评          ← 新增（需登录）
 作业管理 [管理only]
 ```
 
