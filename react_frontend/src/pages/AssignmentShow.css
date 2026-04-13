@@ -1,0 +1,162 @@
+.assignment-show {
+  padding: 0.75rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.page-title {
+  font-size: 1.25rem;
+  margin-bottom: 0.875rem;
+  color: #1e293b;
+}
+
+.assignment-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.875rem;
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+
+.assignment-selector label {
+  font-weight: 500;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.assignment-selector select {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  background: white;
+  cursor: pointer;
+}
+
+.stats-bar {
+  display: flex;
+  gap: 1rem;
+  padding: 0.6rem 0.875rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.stat-submitted {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.stat-pending {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.submission-table {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  overflow-x: auto;
+}
+
+.submission-table .table-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+  padding: 0.6rem 0.875rem;
+  background: #f1f5f9;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  min-width: 500px;
+}
+
+.submission-table .table-header.has-ratings {
+  grid-template-columns: unset;
+}
+
+.submission-table .table-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+  padding: 0.6rem 0.875rem;
+  border-top: 1px solid #f1f5f9;
+  align-items: center;
+  transition: background 0.15s ease;
+  min-width: 500px;
+}
+
+.submission-table .table-row.has-ratings {
+  grid-template-columns: unset;
+}
+
+.submission-table .table-row:hover {
+  background: #f8fafc;
+}
+
+.col-team {
+  font-weight: 500;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.col-status {
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.status-submitted {
+  color: #16a34a;
+}
+
+.status-pending {
+  color: #94a3b8;
+}
+
+.col-time {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.col-score {
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.score-value {
+  color: #16a34a;
+  font-size: 0.95rem;
+}
+
+.score-empty {
+  color: #cbd5e1;
+}
+
+.col-reviewers {
+  font-size: 0.8rem;
+  color: #64748b;
+  text-align: center;
+}
+
+.col-dim {
+  font-size: 0.78rem;
+  color: #475569;
+  text-align: center;
+}
+
+.stat-rated {
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.empty-message {
+  text-align: center;
+  color: #94a3b8;
+  padding: 1.5rem;
+  font-size: 0.95rem;
+}

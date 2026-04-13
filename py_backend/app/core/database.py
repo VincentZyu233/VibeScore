@@ -51,12 +51,13 @@ class Database:
 
     def init_tables(self):
         with self.get_connection() as conn:
+            # Users table - enhanced with union-find fields
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     platform TEXT NOT NULL,
                     user_id TEXT NOT NULL,
-                    student_id TEXT,
+                    student_id TEXT UNIQUE,
                     name TEXT,
                     nickname TEXT,
                     parent_id TEXT,
@@ -70,24 +71,10 @@ class Database:
                 )
             """)
 
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS teams (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS team_members (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    team_id INTEGER NOT NULL,
-                    user_id INTEGER NOT NULL,
-                    FOREIGN KEY (team_id) REFERENCES teams(id),
-                    FOREIGN KEY (user_id) REFERENCES users(id),
-                    UNIQUE(team_id, user_id)
-                )
-            """)
+            # Create indexes for better performance
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_users_parent_id ON users(parent_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_users_is_captain ON users(is_captain)")
 
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS assignments (
@@ -96,23 +83,29 @@ class Database:
                     description TEXT,
                     deadline TIMESTAMP,
                     status TEXT DEFAULT 'open' CHECK(status IN ('open', 'closed')),
+                    file_requirements TEXT DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
 
+            # Submissions table - uses root_student_id instead of team_id
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS submissions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    team_id INTEGER NOT NULL,
+                    root_student_id TEXT NOT NULL,
                     assignment_id INTEGER NOT NULL,
                     submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     status TEXT DEFAULT 'submitted' CHECK(status IN ('submitted', 'reviewed', 'graded')),
-                    FOREIGN KEY (team_id) REFERENCES teams(id),
+                    submission_message TEXT DEFAULT '',
                     FOREIGN KEY (assignment_id) REFERENCES assignments(id),
-                    UNIQUE(team_id, assignment_id)
+                    UNIQUE(root_student_id, assignment_id)
                 )
             """)
+
+            # Indexes for submissions
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_submissions_root_student ON submissions(root_student_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_submissions_assignment ON submissions(assignment_id)")
 
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS files (
@@ -131,25 +124,54 @@ class Database:
                 )
             """)
 
+            # Ratings table - uses rated_root_student_id instead of rated_team_id
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS ratings (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     rater_id INTEGER NOT NULL,
-                    rated_team_id INTEGER NOT NULL,
+                    rated_root_student_id TEXT NOT NULL,
                     assignment_id INTEGER NOT NULL,
-                    team_work REAL,
-                    communication REAL,
-                    technical REAL,
-                    responsibility REAL,
-                    innovation REAL,
+                    dimension_scores TEXT DEFAULT '{}',
                     total_score REAL,
                     comment TEXT,
                     is_peer BOOLEAN DEFAULT TRUE,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (rater_id) REFERENCES users(id),
-                    FOREIGN KEY (rated_team_id) REFERENCES teams(id),
                     FOREIGN KEY (assignment_id) REFERENCES assignments(id),
-                    UNIQUE(rater_id, rated_team_id, assignment_id)
+                    UNIQUE(rater_id, rated_root_student_id, assignment_id)
+                )
+            """)
+
+            # Indexes for ratings
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ratings_rater ON ratings(rater_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ratings_rated_team ON ratings(rated_root_student_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ratings_assignment ON ratings(assignment_id)")
+
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS rating_dimensions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    assignment_id INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    key TEXT NOT NULL,
+                    weight REAL DEFAULT 1.0,
+                    max_score REAL DEFAULT 100,
+                    sort_order INTEGER DEFAULT 0,
+                    FOREIGN KEY (assignment_id) REFERENCES assignments(id),
+                    UNIQUE(assignment_id, key)
+                )
+            """)
+
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS peer_review_progress (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    assignment_id INTEGER NOT NULL,
+                    reviewed_count INTEGER DEFAULT 0,
+                    total_targets INTEGER DEFAULT 0,
+                    FOREIGN KEY (user_id) REFERENCES users(id),
+                    FOREIGN KEY (assignment_id) REFERENCES assignments(id),
+                    UNIQUE(user_id, assignment_id)
                 )
             """)
 
@@ -192,3 +214,89 @@ def init_db():
         columns = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
         if "team_display_name" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN team_display_name TEXT")
+
+    # Migration: add dimension_scores column to ratings table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(ratings)").fetchall()]
+        if "dimension_scores" not in columns:
+            conn.execute("ALTER TABLE ratings ADD COLUMN dimension_scores TEXT DEFAULT '{}'")
+
+    # Migration: add updated_at column to ratings table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(ratings)").fetchall()]
+        if "updated_at" not in columns:
+            conn.execute("ALTER TABLE ratings ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+
+    # Migration: create rating_dimensions table if not exists
+    with db.get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS rating_dimensions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                assignment_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                key TEXT NOT NULL,
+                weight REAL DEFAULT 1.0,
+                max_score REAL DEFAULT 100,
+                sort_order INTEGER DEFAULT 0,
+                FOREIGN KEY (assignment_id) REFERENCES assignments(id),
+                UNIQUE(assignment_id, key)
+            )
+        """)
+
+    # Migration: create peer_review_progress table if not exists
+    with db.get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS peer_review_progress (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                assignment_id INTEGER NOT NULL,
+                reviewed_count INTEGER DEFAULT 0,
+                total_targets INTEGER DEFAULT 0,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (assignment_id) REFERENCES assignments(id),
+                UNIQUE(user_id, assignment_id)
+            )
+        """)
+
+    # Migration: add dimension_scores column to ratings table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(ratings)").fetchall()]
+        if "dimension_scores" not in columns:
+            conn.execute("ALTER TABLE ratings ADD COLUMN dimension_scores TEXT DEFAULT '{}'")
+
+    # Migration: add updated_at column to ratings table
+    with db.get_connection() as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(ratings)").fetchall()]
+        if "updated_at" not in columns:
+            conn.execute("ALTER TABLE ratings ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+
+    # Migration: create rating_dimensions table if not exists
+    with db.get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS rating_dimensions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                assignment_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                key TEXT NOT NULL,
+                weight REAL DEFAULT 1.0,
+                max_score REAL DEFAULT 100,
+                sort_order INTEGER DEFAULT 0,
+                FOREIGN KEY (assignment_id) REFERENCES assignments(id),
+                UNIQUE(assignment_id, key)
+            )
+        """)
+
+    # Migration: create peer_review_progress table if not exists
+    with db.get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS peer_review_progress (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                assignment_id INTEGER NOT NULL,
+                reviewed_count INTEGER DEFAULT 0,
+                total_targets INTEGER DEFAULT 0,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (assignment_id) REFERENCES assignments(id),
+                UNIQUE(user_id, assignment_id)
+            )
+        """)

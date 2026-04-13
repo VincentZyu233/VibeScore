@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getAssignments, createAssignment, updateAssignment, deleteAssignment, type Assignment } from '../services/api'
+import { getAssignments, createAssignment, updateAssignment, deleteAssignment, type Assignment, type CreateAssignmentRequest } from '../services/api'
 import LoadingSpinner from '../components/LoadingSpinner'
 import './AdminAssignments.css'
 
@@ -8,12 +8,13 @@ interface FileSlotConfig {
   label: string
   count: number
   acceptedFormats: string[]
+  maxSize: number
 }
 
 const DEFAULT_FILE_SLOTS: FileSlotConfig[] = [
-  { type: 'plan', label: '调查计划', count: 1, acceptedFormats: ['.txt', '.md'] },
-  { type: 'report', label: '总结报告', count: 1, acceptedFormats: ['.txt', '.md'] },
-  { type: 'video', label: '调查视频', count: 1, acceptedFormats: ['.mp4', '.avi', '.mov', '.mkv'] },
+  { type: 'plan', label: '调查计划', count: 1, acceptedFormats: ['.txt', '.md'], maxSize: 10 * 1024 * 1024 },
+  { type: 'report', label: '总结报告', count: 1, acceptedFormats: ['.txt', '.md'], maxSize: 10 * 1024 * 1024 },
+  { type: 'video', label: '调查视频', count: 1, acceptedFormats: ['.mp4', '.avi', '.mov', '.mkv'], maxSize: 1024 * 1024 * 1024 },
 ]
 
 const TEXT_FORMATS = ['.txt', '.md', '.markdown', '.pdf', '.doc', '.docx']
@@ -31,6 +32,7 @@ export function AdminAssignments() {
     title: '',
     description: '',
     deadline: '',
+    noDeadline: false,
     status: 'open',
   })
 
@@ -38,6 +40,7 @@ export function AdminAssignments() {
   const [showFileConfig, setShowFileConfig] = useState(false)
 
   const userId = localStorage.getItem('vibescore_user_id')
+  const studentId = localStorage.getItem('vibescore_student_id') || ''
 
   useEffect(() => {
     loadAssignments()
@@ -56,20 +59,29 @@ export function AdminAssignments() {
 
     setMessage(null)
     const fileReqsStr = JSON.stringify(fileSlots)
-    const payload = { ...formData, file_requirements: fileReqsStr }
+    const payload: CreateAssignmentRequest = {
+      title: formData.title,
+      description: formData.description,
+      status: formData.status,
+      file_requirements: fileReqsStr,
+      clear_deadline: formData.noDeadline,
+    }
+    if (!formData.noDeadline && formData.deadline) {
+      payload.deadline = formData.deadline
+    }
     
     let result
     if (editingId) {
-      result = await updateAssignment(parseInt(userId), editingId, payload)
+      result = await updateAssignment(studentId, editingId, payload)
     } else {
-      result = await createAssignment(parseInt(userId), payload)
+      result = await createAssignment(studentId, payload)
     }
 
     if (result.success) {
       setMessage({ type: 'success', text: editingId ? '作业更新成功' : '作业创建成功' })
       setShowForm(false)
       setEditingId(null)
-      setFormData({ title: '', description: '', deadline: '', status: 'open' })
+      setFormData({ title: '', description: '', deadline: '', noDeadline: false, status: 'open' })
       setFileSlots([...DEFAULT_FILE_SLOTS])
       setShowFileConfig(false)
       loadAssignments()
@@ -83,6 +95,7 @@ export function AdminAssignments() {
       title: assignment.title,
       description: assignment.description || '',
       deadline: assignment.deadline || '',
+      noDeadline: !assignment.deadline,
       status: assignment.status,
     })
     
@@ -102,10 +115,10 @@ export function AdminAssignments() {
   }
 
   const handleDelete = async (id: number) => {
-    if (!userId) return
+    if (!studentId) return
     if (!confirm('确定要删除这个作业吗？此操作不可恢复。')) return
 
-    const result = await deleteAssignment(parseInt(userId), id)
+    const result = await deleteAssignment(studentId, id)
     if (result.success) {
       setMessage({ type: 'success', text: '作业删除成功' })
       loadAssignments()
@@ -117,7 +130,7 @@ export function AdminAssignments() {
   const handleCancel = () => {
     setShowForm(false)
     setEditingId(null)
-    setFormData({ title: '', description: '', deadline: '', status: 'open' })
+    setFormData({ title: '', description: '', deadline: '', noDeadline: false, status: 'open' })
   }
 
   if (loading) {
@@ -163,24 +176,39 @@ export function AdminAssignments() {
             />
           </div>
 
-          <div className="form-group">
-            <label>截止时间</label>
-            <input
-              type="datetime-local"
-              value={formData.deadline}
-              onChange={e => setFormData({ ...formData, deadline: e.target.value })}
-            />
+          <div className="form-row">
+            <div className="form-group half">
+              <label>截止时间</label>
+              <input
+                type="datetime-local"
+                value={formData.deadline}
+                onChange={e => setFormData({ ...formData, deadline: e.target.value, noDeadline: false })}
+                disabled={formData.noDeadline}
+              />
+            </div>
+            <div className="form-group half checkbox-group">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={formData.noDeadline}
+                  onChange={e => setFormData({ ...formData, noDeadline: e.target.checked, deadline: e.target.checked ? '' : formData.deadline })}
+                />
+                无截止日期
+              </label>
+            </div>
           </div>
 
-          <div className="form-group">
-            <label>状态</label>
-            <select
-              value={formData.status}
-              onChange={e => setFormData({ ...formData, status: e.target.value })}
-            >
-              <option value="open">开放</option>
-              <option value="closed">已关闭</option>
-            </select>
+          <div className="form-row">
+            <div className="form-group half">
+              <label>状态</label>
+              <select
+                value={formData.status}
+                onChange={e => setFormData({ ...formData, status: e.target.value })}
+              >
+                <option value="open">开放</option>
+                <option value="closed">已关闭</option>
+              </select>
+            </div>
           </div>
 
           {/* File slot configuration */}
@@ -227,6 +255,16 @@ export function AdminAssignments() {
                         />
                       </div>
                       
+                      <div className="field-group">
+                        <label>最大大小 (MB)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={Math.round(slot.maxSize / 1024 / 1024)}
+                          onChange={e => setFileSlots(prev => prev.map((s, i) => i === idx ? { ...s, maxSize: (parseInt(e.target.value) || 10) * 1024 * 1024 } : s))}
+                        />
+                      </div>
+                      
                       <div className="field-group full-width">
                         <label>允许格式（逗号分隔）</label>
                         <input
@@ -249,7 +287,7 @@ export function AdminAssignments() {
                 <button 
                   type="button" 
                   className="add-slot-btn"
-                  onClick={() => setFileSlots(prev => [...prev, { type: 'plan', label: '❓️ 新的标题标签', count: 1, acceptedFormats: ['.txt', '.md'] }])}
+                  onClick={() => setFileSlots(prev => [...prev, { type: 'plan', label: '新的文件类型', count: 1, acceptedFormats: ['.txt', '.md'], maxSize: 10 * 1024 * 1024 }])}
                 >
                   + 添加文件要求
                 </button>

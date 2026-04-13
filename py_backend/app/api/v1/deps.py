@@ -26,11 +26,9 @@ async def optional_apikey(x_api_key: Optional[str] = Header(None)):
     return x_api_key
 
 
-async def require_admin(user_id: int):
+async def require_admin(student_id: str):
     config = get_config()
-    db = get_db()
-    user = db.fetchone("SELECT student_id FROM users WHERE id = ?", (user_id,))
-    if not user or user["student_id"] not in config.admin.student_ids:
+    if student_id not in config.admin.student_ids:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="管理员权限不足",

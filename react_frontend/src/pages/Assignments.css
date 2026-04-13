@@ -1,20 +1,20 @@
 .assignments-page {
-  padding: 16px;
+  padding: 12px;
   max-width: 1000px;
   margin: 0 auto;
 }
 
 .page-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   color: #1f2937;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .assignments-layout {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 
 .assignments-scroll {
@@ -22,14 +22,14 @@
 }
 
 .assignment-scroll-group {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .scroll-container {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   overflow-x: auto;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
   scrollbar-width: thin;
   scrollbar-color: #e5e7eb #f3f4f6;
 }
@@ -55,14 +55,14 @@
 .assignment-scroll-item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
+  gap: 6px;
+  padding: 12px;
   background: white;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid #e5e7eb;
   cursor: pointer;
   transition: all 0.2s;
-  min-width: 200px;
+  min-width: 180px;
   flex-shrink: 0;
 }
 
@@ -87,10 +87,10 @@
 }
 
 .assignment-scroll-item .item-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #374151;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .assignment-scroll-item.active .item-title {
@@ -159,29 +159,29 @@
 }
 
 .assignment-group {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .group-title {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: #9ca3af;
   text-transform: uppercase;
-  margin-bottom: 8px;
-  padding: 0 8px;
+  margin-bottom: 6px;
+  padding: 0 6px;
 }
 
 .assignment-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: white;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid #e5e7eb;
   cursor: pointer;
   transition: all 0.2s;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .assignment-item:hover {
@@ -250,55 +250,55 @@
 
 /* Submission message display */
 .submission-message-display {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
 }
 
 .submission-message-display h5 {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: #0369a1;
-  margin: 0 0 6px 0;
+  margin: 0 0 5px 0;
 }
 
 .submission-message-display p {
-  font-size: 14px;
+  font-size: 13px;
   color: #334155;
   margin: 0;
-  line-height: 1.6;
+  line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 /* Submitted file items */
 .submitted-content h4 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #1f2937;
-  margin: 0 0 12px 0;
+  margin: 0 0 10px 0;
 }
 
 .submitted-files {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .submitted-file-item {
   background: white;
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .submitted-file-item .file-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 12px;
   background: #fafafa;
   border-bottom: 1px solid transparent;
 }
@@ -312,13 +312,13 @@
 }
 
 .file-type-label {
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .file-name {
   flex: 1;
-  font-size: 14px;
+  font-size: 13px;
   color: #374151;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -326,15 +326,15 @@
 }
 
 .expand-icon {
-  font-size: 12px;
+  font-size: 11px;
   color: #9ca3af;
   user-select: none;
 }
 
 .file-content-preview {
-  padding: 16px;
+  padding: 12px;
   background: white;
-  max-height: 600px;
+  max-height: 500px;
   overflow-y: auto;
 }
 
@@ -370,9 +370,9 @@
 
 .current-assignment {
   background: white;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
 .assignment-header {
@@ -383,7 +383,7 @@
 }
 
 .assignment-header h3 {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   color: #1f2937;
   margin: 0;
@@ -413,27 +413,28 @@
 
 .assignment-desc {
   color: #6b7280;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
 }
 
 .assignment-deadline {
   color: #9ca3af;
-  font-size: 14px;
-  margin-bottom: 20px;
+  font-size: 12px;
+  margin-bottom: 14px;
 }
 
 .submitted-files {
-  margin: 20px 0;
-  padding: 16px;
+  margin: 14px 0;
+  padding: 12px;
   background: #f9fafb;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .submitted-files h4 {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #374151;
-  margin: 0 0 12px 0;
+  margin: 0 0 10px 0;
 }
 
 .submitted-files ul {
@@ -468,16 +469,16 @@
 }
 
 .upload-section {
-  margin-top: 24px;
-  padding-top: 20px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid #e5e7eb;
 }
 
 .upload-section h4 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: #1f2937;
-  margin: 0 0 16px 0;
+  margin: 0 0 12px 0;
 }
 
 .past-assignments {
@@ -595,4 +596,81 @@
   background: #dcfce7;
   border-color: #22c55e;
   color: #166534;
+}
+
+/* 已提交内容头部（标题 + 删除提交按钮） */
+.submitted-content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.submitted-content-header h4 {
+  margin: 0;
+}
+
+/* 删除整次提交按钮 */
+.delete-submission-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  border-radius: 5px;
+  color: #dc2626;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.delete-submission-btn:hover {
+  background: #fecaca;
+  border-color: #dc2626;
+}
+
+/* 替换文件按钮 */
+.replace-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: white;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  color: #2563eb;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.replace-file-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.replace-file-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 删除单个文件按钮 */
+.delete-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: white;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  color: #dc2626;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.delete-file-btn:hover {
+  background: #fee2e2;
+  border-color: #dc2626;
 }

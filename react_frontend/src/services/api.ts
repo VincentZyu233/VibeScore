@@ -44,6 +44,7 @@ export interface UserInfo {
   nickname: string | null
   is_captain?: boolean
   parent_id?: string
+  team_display_name?: string | null
 }
 
 export interface UsersResponse {
@@ -104,9 +105,9 @@ export const getUsers = async (): Promise<UserInfo[]> => {
   }
 }
 
-export const getCurrentUser = async (userId: number): Promise<UserInfo | null> => {
+export const getCurrentUser = async (studentId: string): Promise<UserInfo | null> => {
   try {
-    const response = await axios.get<{ members: UserInfo[] }>(`${baseUrl}/api/v1/teams/${userId}`)
+    const response = await axios.get<{ members: UserInfo[] }>(`${baseUrl}/api/v1/teams/${studentId}`)
     if (response.data && response.data.members && response.data.members.length > 0) {
       return response.data.members[0]
     }
@@ -196,9 +197,9 @@ export const getAssignments = async (): Promise<Assignment[]> => {
   }
 }
 
-export const getTeamAssignments = async (teamId: number): Promise<TeamAssignment[]> => {
+export const getTeamAssignments = async (studentId: string): Promise<TeamAssignment[]> => {
   try {
-    const response = await axios.get<TeamAssignmentsResponse>(`${baseUrl}/api/v1/teams/${teamId}/assignments`, {
+    const response = await axios.get<TeamAssignmentsResponse>(`${baseUrl}/api/v1/teams/${studentId}/assignments`, {
       headers: { 'X-API-Key': apikey }
     })
     return response.data.assignments || []
@@ -208,18 +209,18 @@ export const getTeamAssignments = async (teamId: number): Promise<TeamAssignment
 }
 
 export const submitAssignment = async (
-  teamId: number,
+  rootStudentId: string,  // Changed from teamId: number
   assignmentId: number,
-  userId: number,
+  studentId: string,  // Changed from userId: number
   files: { plan?: File; report?: File; video?: File },
   submissionMessage?: string,
   onOverallProgress?: (progress: number, stage: string) => void
 ): Promise<SubmitResponse> => {
   try {
     const formData = new FormData()
-    formData.append('team_id', teamId.toString())
+    formData.append('root_student_id', rootStudentId)  // Changed from 'team_id'
     formData.append('assignment_id', assignmentId.toString())
-    formData.append('user_id', userId.toString())
+    formData.append('student_id', studentId)  // Changed from 'user_id'
     if (submissionMessage) formData.append('submission_message', submissionMessage)
     if (files.plan) formData.append('plan', files.plan)
     if (files.report) formData.append('report', files.report)
@@ -270,10 +271,10 @@ export interface RenameTeamResponse {
   team_name?: string
 }
 
-export const renameTeam = async (userId: number, newName: string): Promise<RenameTeamResponse> => {
+export const renameTeam = async (studentId: string, newName: string): Promise<RenameTeamResponse> => {
   try {
     const response = await apiClient.post<RenameTeamResponse>('/api/v1/teams/rename', {
-      user_id: userId,
+      student_id: studentId,
       new_team_name: newName,
     })
     return response.data
@@ -286,16 +287,18 @@ export interface CreateAssignmentRequest {
   title: string
   description?: string
   deadline?: string
+  clear_deadline?: boolean
   status: string
+  file_requirements?: string
 }
 
 export const createAssignment = async (
-  userId: number,
+  studentId: string,
   data: CreateAssignmentRequest
 ): Promise<{ success: boolean; message: string; assignment_id?: number }> => {
   try {
     const response = await axios.post<{ success: boolean; message: string; assignment_id?: number }>(
-      `${baseUrl}/api/v1/assignments/admin/create?user_id=${userId}`,
+      `${baseUrl}/api/v1/assignments/admin/create?student_id=${studentId}`,
       data,
       { headers: { 'X-API-Key': apikey } }
     )
@@ -306,13 +309,13 @@ export const createAssignment = async (
 }
 
 export const updateAssignment = async (
-  userId: number,
+  studentId: string,
   assignmentId: number,
   data: Partial<CreateAssignmentRequest>
 ): Promise<{ success: boolean; message: string }> => {
   try {
     const response = await axios.post<{ success: boolean; message: string }>(
-      `${baseUrl}/api/v1/assignments/admin/update/${assignmentId}?user_id=${userId}`,
+      `${baseUrl}/api/v1/assignments/admin/update/${assignmentId}?student_id=${studentId}`,
       data,
       { headers: { 'X-API-Key': apikey } }
     )
@@ -323,17 +326,69 @@ export const updateAssignment = async (
 }
 
 export const deleteAssignment = async (
-  userId: number,
+  studentId: string,
   assignmentId: number
 ): Promise<{ success: boolean; message: string }> => {
   try {
     const response = await axios.post<{ success: boolean; message: string }>(
-      `${baseUrl}/api/v1/assignments/admin/delete/${assignmentId}?user_id=${userId}`,
+      `${baseUrl}/api/v1/assignments/admin/delete/${assignmentId}?student_id=${studentId}`,
       {},
       { headers: { 'X-API-Key': apikey } }
     )
     return response.data
   } catch (e: any) {
     return { success: false, message: e.response?.data?.detail || '删除失败' }
+  }
+}
+
+export const deleteSubmission = async (
+  studentId: string,
+  submissionId: number
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await axios.delete<{ success: boolean; message: string }>(
+      `${baseUrl}/api/v1/assignments/submissions/${submissionId}`,
+      { params: { student_id: studentId }, headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '删除提交失败' }
+  }
+}
+
+export const deleteSubmissionFile = async (
+  studentId: string,
+  submissionId: number,
+  fileType: string
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await axios.delete<{ success: boolean; message: string }>(
+      `${baseUrl}/api/v1/assignments/submissions/${submissionId}/files/${fileType}`,
+      { params: { student_id: studentId }, headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '删除文件失败' }
+  }
+}
+
+export const replaceSubmissionFile = async (
+  studentId: string,
+  submissionId: number,
+  fileType: string,
+  file: File
+): Promise<{ success: boolean; message: string; file_name?: string }> => {
+  try {
+    const form = new FormData()
+    form.append('student_id', studentId)
+    form.append('file', file)
+    const response = await axios.post<{ success: boolean; message: string; file_name?: string }>(
+      `${baseUrl}/api/v1/assignments/submissions/${submissionId}/files/${fileType}`,
+      form,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '替换文件失败' }
   }
 }

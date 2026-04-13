@@ -12,8 +12,9 @@ interface FileSlotConfig {
 }
 
 interface FileUploadProps {
-  teamId: number
+  rootStudentId: string  // Changed from teamId: number
   assignmentId: number
+  studentId: string  // Added - current user's student_id
   onUploadComplete: (submissionId: number) => void
   fileRequirements?: FileSlotConfig[]
   submissionMessage?: string
@@ -48,17 +49,26 @@ const DEFAULT_FILE_CONFIG: FileSlotConfig[] = [
     type: 'video',
     label: '🎥 调查视频',
     accept: ['.mp4', '.avi', '.mov', '.mkv'],
-    maxSize: 500 * 1024 * 1024,
+    maxSize: 1024 * 1024 * 1024,
     maxCount: 1
   }
 ]
 
-const FileUpload: React.FC<FileUploadProps> = ({ teamId, assignmentId, onUploadComplete, fileRequirements, submissionMessage: initialSubmissionMessage }) => {
+const FileUpload: React.FC<FileUploadProps> = ({ rootStudentId, assignmentId, studentId, onUploadComplete, fileRequirements, submissionMessage: initialSubmissionMessage }) => {
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) return bytes + ' B'
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
     if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
     return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB'
+  }
+
+  const getStatusIcon = (status: UploadedFile['status']): React.ReactNode => {
+    switch (status) {
+      case 'success': return '✅'
+      case 'error': return '❌'
+      case 'uploading': return '⏳'
+      default: return '⏸️'
+    }
   }
 
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
@@ -164,8 +174,8 @@ const FileUpload: React.FC<FileUploadProps> = ({ teamId, assignmentId, onUploadC
       return
     }
 
-    const userId = localStorage.getItem('vibescore_user_id')
-    if (!userId) {
+    // Validate that we have the required props
+    if (!rootStudentId || !studentId) {
       addToast('error', '请先登录后再提交作业', '未登录')
       return
     }
@@ -184,9 +194,9 @@ const FileUpload: React.FC<FileUploadProps> = ({ teamId, assignmentId, onUploadC
       setUploadedFiles(prev => prev.map(f => ({ ...f, status: 'uploading' as const })))
 
       const response = await submitAssignment(
-        teamId,
+        rootStudentId,  // Changed from teamId
         assignmentId,
-        parseInt(userId),
+        studentId,  // Changed from parseInt(userId)
         files as { plan?: File; report?: File; video?: File },
         submissionMessage,
         (percent, stage) => {
@@ -356,7 +366,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ teamId, assignmentId, onUploadC
           <ul>
             {uploadedFiles.map(file => (
               <li key={file.id}>
-                {getStatusIcon(file.status)} {fileConfig[file.type].label}: {file.file.name}
+                {getStatusIcon(file.status)} {config.find(c => c.type === file.type)?.label ?? file.type}: {file.file.name}
               </li>
             ))}
           </ul>

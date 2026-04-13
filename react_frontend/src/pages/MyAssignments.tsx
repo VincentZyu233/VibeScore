@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getTeamAssignments, type TeamAssignment } from '../services/api'
+import { getTeamAssignments, deleteSubmission, deleteSubmissionFile, replaceSubmissionFile, type TeamAssignment } from '../services/api'
 import FileUpload from '../components/FileUpload'
 import ContentViewer from '../components/ContentViewer'
 import VideoPlayer from '../components/VideoPlayer'
 import LoadingSpinner from '../components/LoadingSpinner'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import './Assignments.css'
 
 interface FileSlotConfig {
@@ -18,7 +19,7 @@ interface FileSlotConfig {
 const MAX_SIZES: Record<string, number> = {
   plan: 10 * 1024 * 1024,
   report: 10 * 1024 * 1024,
-  video: 500 * 1024 * 1024,
+  video: 1024 * 1024 * 1024,
 }
 
 const LABELS: Record<string, string> = {
@@ -36,12 +37,18 @@ function parseFileRequirements(raw?: string | null): FileSlotConfig[] | undefine
       type: s.type as 'plan' | 'report' | 'video',
       label: s.label || LABELS[s.type] || '📁 文件',
       accept: s.acceptedFormats || s.accept || ['.txt', '.md'],
-      maxSize: MAX_SIZES[s.type] || 10 * 1024 * 1024,
+      maxSize: s.maxSize || MAX_SIZES[s.type] || 10 * 1024 * 1024,
       maxCount: s.count || 1,
     }))
   } catch {
     return undefined
   }
+}
+
+const ACCEPT_FOR_TYPE: Record<string, string> = {
+  plan: '.pdf,.doc,.docx,.txt,.md,.markdown',
+  report: '.pdf,.doc,.docx,.txt,.md,.markdown',
+  video: '.mp4,.avi,.mov,.mkv',
 }
 
 interface SubmittedFileItemProps {
@@ -50,10 +57,17 @@ interface SubmittedFileItemProps {
   onToggle: () => void
   children?: React.ReactNode
   label?: string
+  canEdit: boolean
+  submissionId: number
+  studentId: string
+  onRefresh: () => void
 }
 
-function SubmittedFileItem({ file, isExpanded, onToggle, children, label }: SubmittedFileItemProps) {
+function SubmittedFileItem({ file, isExpanded, onToggle, children, label, canEdit, submissionId, studentId, onRefresh }: SubmittedFileItemProps) {
   const [copied, setCopied] = useState(false)
+  const [isReplacing, setIsReplacing] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const replaceInputRef = useRef<HTMLInputElement>(null)
 
   const handleCopy = async () => {
     if (!file.uuid_filename) return
@@ -78,12 +92,41 @@ function SubmittedFileItem({ file, isExpanded, onToggle, children, label }: Subm
     }
   }
 
+  const handleDeleteFile = async () => {
+    const result = await deleteSubmissionFile(studentId, submissionId, file.file_type)
+    if (result.success) {
+      onRefresh()
+    }
+  }
+
+  const handleReplaceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0]
+    if (!selected) return
+    setIsReplacing(true)
+    try {
+      const result = await replaceSubmissionFile(studentId, submissionId, file.file_type, selected)
+      if (result.success) {
+        onRefresh()
+      }
+    } finally {
+      setIsReplacing(false)
+      if (replaceInputRef.current) replaceInputRef.current.value = ''
+    }
+  }
+
   const typeLabel = label || (file.file_type === 'plan' ? '📋 计划文档' : file.file_type === 'report' ? '📄 报告文档' : '🎥 视频')
   const isText = ['plan', 'report'].includes(file.file_type)
 
   return (
     <div className={`submitted-file-item ${isExpanded ? 'expanded' : ''}`}>
-      <div 
+      {showDeleteConfirm && (
+        <ConfirmDialog
+          message={`确认删除该文件「${file.file_name}」？此操作不可撤销。`}
+          onConfirm={() => { setShowDeleteConfirm(false); handleDeleteFile() }}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
+      <div
         className="file-header"
         onClick={onToggle}
         style={{ cursor: isText || file.file_type === 'video' ? 'pointer' : 'default' }}
@@ -98,6 +141,32 @@ function SubmittedFileItem({ file, isExpanded, onToggle, children, label }: Subm
           >
             {copied ? '✅ 已复制' : '📋 复制UUID'}
           </button>
+        )}
+        {canEdit && (
+          <>
+            <input
+              ref={replaceInputRef}
+              type="file"
+              accept={ACCEPT_FOR_TYPE[file.file_type] || ''}
+              style={{ display: 'none' }}
+              onChange={handleReplaceFile}
+            />
+            <button
+              className="replace-file-btn"
+              disabled={isReplacing}
+              onClick={e => { e.stopPropagation(); replaceInputRef.current?.click() }}
+              title="替换文件"
+            >
+              {isReplacing ? '上传中...' : '🔄 替换'}
+            </button>
+            <button
+              className="delete-file-btn"
+              onClick={e => { e.stopPropagation(); setShowDeleteConfirm(true) }}
+              title="删除文件"
+            >
+              🗑 删除
+            </button>
+          </>
         )}
         {(isText || file.file_type === 'video') && (
           <span className="expand-icon">{isExpanded ? '▼' : '▶'}</span>
@@ -115,17 +184,24 @@ export function MyAssignments() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<number | null>(null)
   const [expandedFiles, setExpandedFiles] = useState<Set<string>>(new Set())
+  const [showDeleteSubmissionConfirm, setShowDeleteSubmissionConfirm] = useState(false)
   const navigate = useNavigate()
 
-  const teamId = localStorage.getItem('vibescore_team_id')
+  // Get root_student_id from localStorage or sessionStorage (support both for compatibility)
+  const rootStudentId = localStorage.getItem('vibescore_root_student_id') || 
+                        sessionStorage.getItem('vibescore_root_student_id') || ''
+  
+  // Get current user's student ID from localStorage or sessionStorage
+  const studentId = localStorage.getItem('vibescore_student_id') || 
+                    sessionStorage.getItem('vibescore_student_id') || ''
 
   useEffect(() => {
     const loadData = async () => {
-      if (!teamId) {
+      if (!rootStudentId) {
         setLoading(false)
         return
       }
-      const data = await getTeamAssignments(parseInt(teamId))
+      const data = await getTeamAssignments(rootStudentId)
       setAssignments(data)
       
       if (data.length > 0) {
@@ -136,17 +212,30 @@ export function MyAssignments() {
       requestAnimationFrame(() => setContentReady(true))
     }
     loadData()
-  }, [teamId])
+  }, [rootStudentId])
+
+  const handleRefresh = async () => {
+    if (!rootStudentId) return
+    const updated = await getTeamAssignments(rootStudentId)
+    setAssignments(updated)
+  }
 
   const handleUploadComplete = async (_submissionId: number) => {
-    if (!teamId) {
+    if (!rootStudentId) {
       setMessage({ type: 'error', text: '请先登录' })
       return
     }
-
     setMessage({ type: 'success', text: '作业提交成功！' })
-    const updated = await getTeamAssignments(parseInt(teamId))
-    setAssignments(updated)
+    await handleRefresh()
+  }
+
+  const handleDeleteSubmission = async () => {
+    const sub = selectedAssignment?.submission
+    if (!sub) return
+    const result = await deleteSubmission(studentId, sub.id)
+    if (result.success) {
+      await handleRefresh()
+    }
   }
 
   const toggleFileExpand = (key: string) => {
@@ -166,7 +255,7 @@ export function MyAssignments() {
     return <LoadingSpinner text="正在加载作业..." />
   }
 
-  if (!teamId) {
+  if (!rootStudentId) {
     return (
       <div className="assignments-page">
         <div className="no-team">
@@ -251,8 +340,25 @@ export function MyAssignments() {
               {/* 已提交内容展示 */}
               {selectedAssignment.submission && (
                 <div className="submitted-content">
-                  <h4>已提交内容</h4>
-                  
+                  <div className="submitted-content-header">
+                    <h4>已提交内容</h4>
+                    {selectedAssignment.status === 'open' && (
+                      <button
+                        className="delete-submission-btn"
+                        onClick={() => setShowDeleteSubmissionConfirm(true)}
+                      >
+                        🗑 删除提交
+                      </button>
+                    )}
+                  </div>
+                  {showDeleteSubmissionConfirm && (
+                    <ConfirmDialog
+                      message="确认删除整次提交？此操作不可撤销。"
+                      onConfirm={() => { setShowDeleteSubmissionConfirm(false); handleDeleteSubmission() }}
+                      onCancel={() => setShowDeleteSubmissionConfirm(false)}
+                    />
+                  )}
+
                   {/* 附言展示 */}
                   {selectedAssignment.submission.submission_message && (
                     <div className="submission-message-display">
@@ -280,6 +386,10 @@ export function MyAssignments() {
                             isExpanded={isExpanded}
                             onToggle={() => (isText || isVideo) && toggleFileExpand(expandKey)}
                             label={fileLabel}
+                            canEdit={selectedAssignment.status === 'open'}
+                            submissionId={selectedAssignment.submission!.id}
+                            studentId={studentId}
+                            onRefresh={handleRefresh}
                           >
                             {isExpanded && isText && (
                               <ContentViewer
@@ -307,8 +417,9 @@ export function MyAssignments() {
                 <div className="upload-section">
                   <h4>{selectedAssignment.submitted ? '重新提交' : '上传作业'}</h4>
                   <FileUpload 
-                    teamId={parseInt(teamId || '0')}
+                    rootStudentId={rootStudentId}
                     assignmentId={selectedAssignment.assignment_id}
+                    studentId={studentId}
                     onUploadComplete={handleUploadComplete}
                     fileRequirements={parseFileRequirements(selectedAssignment.file_requirements)}
                   />

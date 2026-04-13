@@ -16,6 +16,8 @@ class UserInfo(BaseModel):
     name: str | None
     nickname: str | None
     is_captain: bool
+    parent_id: str | None = None
+    team_display_name: str | None = None
 
 
 class UsersResponse(BaseModel):
@@ -28,7 +30,7 @@ async def get_users(_: str = Depends(optional_apikey)) -> UsersResponse:
     """获取用户列表"""
     db = get_db()
     users = db.fetchall(
-        "SELECT id, student_id, user_id, platform, name, nickname, is_captain, parent_id FROM users"
+        "SELECT id, student_id, user_id, platform, name, nickname, is_captain, parent_id, team_display_name FROM users"
     )
     return UsersResponse(
         success=True,
@@ -42,6 +44,7 @@ async def get_users(_: str = Depends(optional_apikey)) -> UsersResponse:
                 nickname=u["nickname"],
                 is_captain=bool(u["is_captain"]),
                 parent_id=u["parent_id"],
+                team_display_name=u["team_display_name"],
             )
             for u in users
         ],

@@ -1,0 +1,373 @@
+.peer-review {
+  padding: 0.75rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.pr-title {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  color: #1e293b;
+}
+
+.pr-login-prompt {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.pr-login-prompt h2 {
+  font-size: 1.1rem;
+  color: #334155;
+  margin-bottom: 0.5rem;
+}
+
+.pr-login-prompt p {
+  color: #64748b;
+  margin-bottom: 1rem;
+}
+
+.pr-login-btn {
+  padding: 0.5rem 1.25rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pr-login-btn:hover {
+  background: #2563eb;
+}
+
+/* 作业选择 */
+.pr-assignment-select {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.875rem;
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+
+.pr-assignment-select label {
+  font-weight: 500;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.pr-assignment-select select {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  background: white;
+  cursor: pointer;
+}
+
+/* 进度条 */
+.pr-progress {
+  margin-bottom: 1rem;
+}
+
+.pr-progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: #475569;
+  margin-bottom: 0.3rem;
+}
+
+.pr-progress-bar {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.pr-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #22c55e);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* 待评列表 */
+.pr-target-list h3 {
+  font-size: 0.95rem;
+  color: #475569;
+  margin-bottom: 0.6rem;
+}
+
+.pr-target-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.875rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  margin-bottom: 0.4rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pr-target-card:hover {
+  border-color: #3b82f6;
+  background: #f0f7ff;
+}
+
+.pr-target-name {
+  font-weight: 500;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.pr-target-action {
+  font-size: 0.8rem;
+  color: #3b82f6;
+}
+
+.pr-empty {
+  text-align: center;
+  padding: 1.5rem;
+  color: #64748b;
+  font-size: 1rem;
+}
+
+/* 返回按钮 */
+.pr-back-btn {
+  padding: 0.35rem 0.875rem;
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+  transition: all 0.15s ease;
+}
+
+.pr-back-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+/* 查看阶段占位 */
+.pr-view-placeholder {
+  text-align: center;
+  padding: 2rem;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #64748b;
+}
+
+.pr-hint {
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+  color: #94a3b8;
+}
+
+.pr-start-rate-btn {
+  margin-top: 1rem;
+  padding: 0.6rem 1.5rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pr-start-rate-btn:hover {
+  background: #2563eb;
+}
+
+/* 评分表单 */
+.pr-rating-form {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.pr-dimension-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pr-dimension-row:last-of-type {
+  border-bottom: none;
+}
+
+.pr-dimension-label {
+  font-weight: 500;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.pr-dimension-max {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.pr-dimension-input {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 200px;
+}
+
+.pr-dimension-input input[type='range'] {
+  flex: 1;
+  accent-color: #3b82f6;
+  cursor: pointer;
+}
+
+.pr-dimension-value {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #1e293b;
+  min-width: 3ch;
+  text-align: right;
+}
+
+/* 评语 */
+.pr-comment-row {
+  padding: 1rem 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.pr-comment-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+  margin-top: 0.5rem;
+  transition: border-color 0.15s ease;
+}
+
+.pr-comment-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+/* 提交按钮 */
+.pr-submit-btn {
+  display: block;
+  width: 100%;
+  padding: 0.8rem;
+  background: #22c55e;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 1rem;
+  transition: background 0.2s;
+}
+
+.pr-submit-btn:hover:not(:disabled) {
+  background: #16a34a;
+}
+
+.pr-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 提交结果 */
+.pr-result {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.pr-result.success {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.pr-result.error {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+/* 已评小组列表 */
+.pr-given-list {
+  margin-top: 1.25rem;
+}
+
+.pr-given-list h3 {
+  font-size: 0.95rem;
+  color: #475569;
+  margin-bottom: 0.6rem;
+}
+
+.pr-given-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.6rem 0.875rem;
+  margin-bottom: 0.4rem;
+}
+
+.pr-given-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.pr-given-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.pr-given-total {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #22c55e;
+}
+
+.pr-given-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+.pr-given-dim {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.pr-given-dim strong {
+  color: #334155;
+}
+
+.pr-given-comment {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-style: italic;
+}

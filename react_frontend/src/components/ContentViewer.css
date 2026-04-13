@@ -1,13 +1,13 @@
 .content-viewer {
-  margin-top: 12px;
-  padding: 16px;
+  margin-top: 10px;
+  padding: 12px;
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  max-height: 500px;
+  border-radius: 4px;
+  max-height: 400px;
   overflow-y: auto;
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .content-viewer-loading,
@@ -28,8 +28,8 @@
   word-break: break-word;
   margin: 0;
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.5;
   color: #334155;
 }
 
@@ -37,15 +37,15 @@
 .content-viewer h2,
 .content-viewer h3,
 .content-viewer h4 {
-  margin-top: 1.2em;
-  margin-bottom: 0.5em;
+  margin-top: 1em;
+  margin-bottom: 0.4em;
   font-weight: 600;
   color: #1e293b;
 }
 
-.content-viewer h1 { font-size: 1.5em; }
-.content-viewer h2 { font-size: 1.3em; }
-.content-viewer h3 { font-size: 1.15em; }
+.content-viewer h1 { font-size: 1.3em; }
+.content-viewer h2 { font-size: 1.2em; }
+.content-viewer h3 { font-size: 1.1em; }
 
 .content-viewer p {
   margin: 0.6em 0;
@@ -63,19 +63,19 @@
 
 .content-viewer code {
   background: #f1f5f9;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.9em;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-size: 0.85em;
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 }
 
 .content-viewer pre {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 12px;
+  border-radius: 4px;
+  padding: 10px;
   overflow-x: auto;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .content-viewer pre code {

@@ -1,14 +1,41 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import FileUpload from '../components/FileUpload'
 import './AssignmentSubmit.css'
 
 const AssignmentSubmit: React.FC = () => {
-  const [currentTeamId] = useState(1) // 临时团队ID，实际应从用户信息获取
-  const [currentAssignmentId] = useState(1) // 临时作业ID，实际应从路由参数获取
+  const [searchParams] = useSearchParams()
+  
+  // Get student_id and assignment_id from URL params, localStorage, or sessionStorage
+  const rootStudentId = searchParams.get('root_student_id') || 
+                        localStorage.getItem('vibescore_root_student_id') || 
+                        sessionStorage.getItem('vibescore_root_student_id') || ''
+  const studentId = searchParams.get('student_id') || 
+                    localStorage.getItem('vibescore_student_id') || 
+                    sessionStorage.getItem('vibescore_student_id') || ''
+  const assignmentIdParam = searchParams.get('assignment_id')
+  const currentAssignmentId = assignmentIdParam ? parseInt(assignmentIdParam) : 1
 
   const handleUploadComplete = (submissionId: number) => {
     console.log('作业提交成功，提交ID:', submissionId)
     // 可以在这里添加跳转到提交记录页面或其他操作
+  }
+
+  // Show error if student info is missing
+  if (!rootStudentId || !studentId) {
+    return (
+      <div className="assignment-submit">
+        <div className="page-header">
+          <h1>📝 作业提交</h1>
+        </div>
+        <div style={{ padding: '2rem', textAlign: 'center' }}>
+          <p>❌ 请先登录后再访问此页面</p>
+          <p style={{ marginTop: '1rem', fontSize: '0.9rem', color: '#666' }}>
+            如果您已经登录，请刷新页面重试
+          </p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -93,8 +120,9 @@ const AssignmentSubmit: React.FC = () => {
       </div>
 
       <FileUpload 
-        teamId={currentTeamId}
+        rootStudentId={rootStudentId}
         assignmentId={currentAssignmentId}
+        studentId={studentId}
         onUploadComplete={handleUploadComplete}
       />
 
