@@ -107,11 +107,10 @@ export const getUsers = async (): Promise<UserInfo[]> => {
 
 export const getCurrentUser = async (studentId: string): Promise<UserInfo | null> => {
   try {
-    const response = await axios.get<{ members: UserInfo[] }>(`${baseUrl}/api/v1/teams/${studentId}`)
-    if (response.data && response.data.members && response.data.members.length > 0) {
-      return response.data.members[0]
-    }
-    return null
+    // 直接从用户列表中查找当前用户
+    const usersList = await getUsers()
+    const currentUser = usersList.find(u => u.student_id === studentId)
+    return currentUser || null
   } catch {
     return null
   }
@@ -390,5 +389,81 @@ export const replaceSubmissionFile = async (
     return response.data
   } catch (e: any) {
     return { success: false, message: e.response?.data?.detail || '替换文件失败' }
+  }
+}
+
+// ========== 评分维度管理接口 ==========
+
+export interface RatingDimension {
+  id: number
+  assignment_id: number
+  name: string
+  key: string
+  weight: number
+  max_score: number
+  sort_order: number
+}
+
+export interface RatingDimensionsResponse {
+  success: boolean
+  dimensions: RatingDimension[]
+}
+
+export interface CreateDimensionRequest {
+  assignment_id: number
+  name: string
+  key: string
+  weight: number
+  max_score: number
+  sort_order: number
+}
+
+export const getRatingDimensions = async (assignmentId: number): Promise<RatingDimension[]> => {
+  try {
+    const response = await axios.get<RatingDimensionsResponse>(
+      `${baseUrl}/api/v1/ratings/dimensions/${assignmentId}`,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data.dimensions
+  } catch {
+    return []
+  }
+}
+
+export const createRatingDimension = async (data: CreateDimensionRequest): Promise<RatingDimension> => {
+  try {
+    const response = await axios.post<RatingDimension>(
+      `${baseUrl}/api/v1/ratings/dimensions`,
+      data,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    throw new Error(e.response?.data?.detail || '创建维度失败')
+  }
+}
+
+export const updateRatingDimension = async (dimensionId: number, data: Partial<CreateDimensionRequest>): Promise<RatingDimension> => {
+  try {
+    const response = await axios.put<RatingDimension>(
+      `${baseUrl}/api/v1/ratings/dimensions/${dimensionId}`,
+      data,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    throw new Error(e.response?.data?.detail || '更新维度失败')
+  }
+}
+
+export const deleteRatingDimension = async (dimensionId: number): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await axios.delete<{ success: boolean; message: string }>(
+      `${baseUrl}/api/v1/ratings/dimensions/${dimensionId}`,
+      { headers: { 'X-API-Key': apikey } }
+    )
+    return response.data
+  } catch (e: any) {
+    return { success: false, message: e.response?.data?.detail || '删除维度失败' }
   }
 }

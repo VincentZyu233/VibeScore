@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getAssignments, createAssignment, updateAssignment, deleteAssignment, type Assignment, type CreateAssignmentRequest } from '../services/api'
+import { getAssignments, createAssignment, updateAssignment, deleteAssignment, type Assignment, type CreateAssignmentRequest, type RatingDimension } from '../services/api'
 import LoadingSpinner from '../components/LoadingSpinner'
 import './AdminAssignments.css'
 
@@ -38,6 +38,30 @@ export function AdminAssignments() {
 
   const [fileSlots, setFileSlots] = useState<FileSlotConfig[]>([...DEFAULT_FILE_SLOTS])
   const [showFileConfig, setShowFileConfig] = useState(false)
+
+  // 评分维度配置
+  const [dimensions, setDimensions] = useState<RatingDimension[]>([
+    { id: 1, assignment_id: 0, name: '团队协作', key: 'team_work', weight: 1.0, max_score: 20, sort_order: 0 },
+    { id: 2, assignment_id: 0, name: '沟通交流', key: 'communication', weight: 1.0, max_score: 20, sort_order: 1 },
+    { id: 3, assignment_id: 0, name: '技术能力', key: 'technical', weight: 1.0, max_score: 20, sort_order: 2 },
+    { id: 4, assignment_id: 0, name: '责任意识', key: 'responsibility', weight: 1.0, max_score: 20, sort_order: 3 },
+    { id: 5, assignment_id: 0, name: '创新思维', key: 'innovation', weight: 1.0, max_score: 20, sort_order: 4 },
+  ])
+  const [showDimensionConfig, setShowDimensionConfig] = useState(false)
+  const [totalScore, setTotalScore] = useState(100)
+
+  // 计算权重总和和分数总和
+  const totalWeight = dimensions.reduce((sum, dim) => sum + dim.weight, 0)
+  const totalMaxScore = dimensions.reduce((sum, dim) => sum + dim.max_score, 0)
+  
+  // 计算每个维度的权重百分比
+  const calculateWeightPercentage = (weight: number) => {
+    if (totalWeight === 0) return 0
+    return Math.round((weight / totalWeight) * 100)
+  }
+  
+  // 验证分数总和
+  const scoreValid = totalMaxScore === totalScore
 
   const userId = localStorage.getItem('vibescore_user_id')
   const studentId = localStorage.getItem('vibescore_student_id') || ''
@@ -172,7 +196,8 @@ export function AdminAssignments() {
             <textarea
               value={formData.description}
               onChange={e => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
+              rows={6}
+              placeholder="请输入作业的详细描述..."
             />
           </div>
 
@@ -193,7 +218,7 @@ export function AdminAssignments() {
                   checked={formData.noDeadline}
                   onChange={e => setFormData({ ...formData, noDeadline: e.target.checked, deadline: e.target.checked ? '' : formData.deadline })}
                 />
-                无截止日期
+                无截止日期（永不过期）
               </label>
             </div>
           </div>
@@ -291,6 +316,105 @@ export function AdminAssignments() {
                 >
                   + 添加文件要求
                 </button>
+              </div>
+            )}
+          </div>
+
+          {/* 评分维度配置 */}
+          <div className="form-group">
+            <div className="dimension-config-toggle" onClick={() => setShowDimensionConfig(!showDimensionConfig)}>
+              <span>📊 评分维度配置</span>
+              <span className={`toggle-arrow ${showDimensionConfig ? 'open' : ''}`}>▼</span>
+            </div>
+            
+            {showDimensionConfig && (
+              <div className="dimension-config-panel">
+                <div className="total-score-config">
+                  <label>总分：</label>
+                  <input
+                    type="number"
+                    value={totalScore}
+                    onChange={e => setTotalScore(Number(e.target.value))}
+                    min="1"
+                    max="1000"
+                  />
+                  <span>分</span>
+                </div>
+                
+                <div className="dimensions-table">
+                  <div className="dimensions-header">
+                      <span>维度名称</span>
+                      <span>权重(小数)</span>
+                      <span>权重比例</span>
+                      <span>最大分数</span>
+                      <span>操作</span>
+                    </div>
+                  
+                  {dimensions.map((dim, idx) => (
+                     <div key={dim.id} className="dimension-row">
+                       <input
+                         type="text"
+                         value={dim.name}
+                         onChange={e => setDimensions(prev => prev.map((d, i) => i === idx ? { ...d, name: e.target.value } : d))}
+                         placeholder="维度名称"
+                       />
+                       <div className="weight-control">
+                         <input
+                           type="number"
+                           value={dim.weight}
+                           onChange={e => setDimensions(prev => prev.map((d, i) => i === idx ? { ...d, weight: Number(e.target.value) } : d))}
+                           min="0"
+                           step="0.1"
+                         />
+                       </div>
+                       <div className="weight-percentage">
+                         {calculateWeightPercentage(dim.weight)}%
+                       </div>
+                       <input
+                         type="number"
+                         value={dim.max_score}
+                         onChange={e => setDimensions(prev => prev.map((d, i) => i === idx ? { ...d, max_score: Number(e.target.value) } : d))}
+                         min="0"
+                         max={totalScore}
+                       />
+                       <div className="dimension-actions">
+                         <button type="button" className="edit-btn">✏️</button>
+                         <button 
+                           type="button" 
+                           className="remove-btn"
+                           onClick={() => setDimensions(prev => prev.filter((_, i) => i !== idx))}
+                         >
+                           🗑️
+                         </button>
+                       </div>
+                     </div>
+                   ))}
+                  
+                  <button 
+                     type="button" 
+                     className="add-dimension-btn"
+                     onClick={() => setDimensions(prev => [...prev, { 
+                       id: Date.now(), 
+                       assignment_id: 0, 
+                       name: '新维度', 
+                       key: `dimension_${Date.now()}`, 
+                       weight: 1.0, 
+                       max_score: 10, 
+                       sort_order: prev.length 
+                     }])}
+                   >
+                    + 添加维度
+                  </button>
+                  
+                  <div className="weight-summary">
+                    <span className="valid">
+                      权重总和：{totalWeight.toFixed(1)} (自动计算比例)
+                    </span>
+                    <span className={scoreValid ? 'valid' : 'invalid'}>
+                      分数总和：{totalMaxScore}/{totalScore} {!scoreValid && '(不匹配)'}
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
           </div>

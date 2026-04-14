@@ -16,3 +16,7 @@ team:
 
 log:
   level: "info"
+
+admin:
+  student_ids:
+    - "202221332097"

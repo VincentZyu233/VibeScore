@@ -214,6 +214,59 @@ async def create_rating_dimension(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.put("/dimensions/{dimension_id}", response_model=RatingDimensionResponse)
+async def update_rating_dimension(
+    dimension_id: int,
+    data: RatingDimensionCreate,
+    _: str = Depends(verify_apikey),
+):
+    """更新评分维度（管理员操作）。"""
+    db = get_db()
+    try:
+        db.execute(
+            "UPDATE rating_dimensions SET assignment_id = ?, name = ?, key = ?, weight = ?, max_score = ?, sort_order = ? "
+            "WHERE id = ?",
+            (data.assignment_id, data.name, data.key, data.weight, data.max_score, data.sort_order, dimension_id),
+        )
+        row = db.fetchone(
+            "SELECT id, assignment_id, name, key, weight, max_score, sort_order "
+            "FROM rating_dimensions WHERE id = ?",
+            (dimension_id,),
+        )
+        if not row:
+            raise HTTPException(status_code=404, detail="维度不存在")
+        return RatingDimensionResponse(
+            id=row["id"],
+            assignment_id=row["assignment_id"],
+            name=row["name"],
+            key=row["key"],
+            weight=row["weight"],
+            max_score=row["max_score"],
+            sort_order=row["sort_order"],
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/dimensions/{dimension_id}")
+async def delete_rating_dimension(
+    dimension_id: int,
+    _: str = Depends(verify_apikey),
+):
+    """删除评分维度（管理员操作）。"""
+    db = get_db()
+    try:
+        result = db.execute(
+            "DELETE FROM rating_dimensions WHERE id = ?",
+            (dimension_id,),
+        )
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="维度不存在")
+        return {"success": True, "message": "维度删除成功"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.post("/dynamic-rating", response_model=DynamicRatingResponse)
 async def create_dynamic_rating(
     request: DynamicRatingRequest,
