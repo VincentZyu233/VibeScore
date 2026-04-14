@@ -120,7 +120,6 @@ const FileUpload: React.FC<FileUploadProps> = ({ rootStudentId, assignmentId, st
       return
     }
 
-    const slotKey = `${slotConfig.type}_${slotIndex}`
     const existingFileIndex = uploadedFiles.findIndex(f => f.slotIndex === slotIndex && f.type === slotConfig.type)
     if (existingFileIndex >= 0) {
       setUploadedFiles(prev => {

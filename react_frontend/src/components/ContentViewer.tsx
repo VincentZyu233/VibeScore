@@ -1,7 +1,7 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useEffect, useState } from 'react'
-import { getFileUrl, fetchFileContent } from '../services/api'
+import { fetchFileContent } from '../services/api'
 import './ContentViewer.css'
 
 interface ContentViewerProps {

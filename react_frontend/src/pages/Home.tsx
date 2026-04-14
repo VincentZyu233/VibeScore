@@ -139,7 +139,6 @@ export function Home() {
   const [loading, setLoading] = useState(true)
   const [contentReady, setContentReady] = useState(false)
   const [currentUser, setCurrentUser] = useState<UserInfo | null>(null)
-  const [teamName, setTeamName] = useState<string>('')
   const [pendingTeamName, setPendingTeamName] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
   const [showNickname, setShowNickname] = useState(true)
@@ -223,7 +222,6 @@ export function Home() {
               user 
             })
             
-            setTeamName(initialTeamName)
             setPendingTeamName(initialTeamName)
             
             // Save to localStorage for future use
@@ -270,10 +268,9 @@ export function Home() {
     }
     // Use student_id for rename API
     try {
-      const result = await renameTeam(currentUser.student_id, pendingTeamName.trim())
+      const result = await renameTeam(currentUser.student_id ?? '', pendingTeamName.trim())
       console.log('Rename result:', result)
       if (result.success) {
-        setTeamName(pendingTeamName.trim())
         alert('小组名称修改成功！')
       } else {
         alert('修改失败：' + (result.message || '未知错误'))
@@ -290,7 +287,7 @@ export function Home() {
 
     // Build a map from student_id to database id for link resolution
     const sidToDbId = new Map<string, number>()
-    users.forEach(u => sidToDbId.set(u.student_id, u.id))
+    users.forEach(u => u.student_id && sidToDbId.set(u.student_id, u.id))
 
     console.log('Building graph data:', {
       totalUsers: users.length,
@@ -299,7 +296,7 @@ export function Home() {
 
     users.forEach(u => {
       // Determine display name: use nickname/name if available, otherwise show "未绑定姓名"
-      const displayName = (u.nickname || u.name) ? (u.nickname || u.name) : '未绑定姓名'
+      const displayName = u.nickname || u.name || '未绑定姓名'
       
       nodes.push({
         id: u.id,
@@ -580,8 +577,8 @@ export function Home() {
                 cooldownTicks={150}
                 d3AlphaDecay={0.03}
                 d3VelocityDecay={0.5}
-                d3ForceChargeStrength={-100}
-                d3ForceLinkDistance={80}
+
+
                 linkDirectionalParticles={2}
                 linkDirectionalParticleSpeed={0.008}
                 autoPauseRedraw={false}

@@ -17,7 +17,6 @@ const DEFAULT_FILE_SLOTS: FileSlotConfig[] = [
   { type: 'video', label: '调查视频', count: 1, acceptedFormats: ['.mp4', '.avi', '.mov', '.mkv'], maxSize: 1024 * 1024 * 1024 },
 ]
 
-const TEXT_FORMATS = ['.txt', '.md', '.markdown', '.pdf', '.doc', '.docx']
 const VIDEO_FORMATS = ['.mp4', '.avi', '.mov', '.mkv']
 
 export function AdminAssignments() {
