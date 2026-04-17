@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { getStudentId, getRootStudentId } from '../utils/auth'
 import { useNavigate } from 'react-router-dom'
 import { getTeamAssignments, deleteSubmission, deleteSubmissionFile, replaceSubmissionFile, type TeamAssignment } from '../services/api'
 import FileUpload from '../components/FileUpload'
@@ -188,12 +189,8 @@ export function MyAssignments() {
   const navigate = useNavigate()
 
   // Get root_student_id from localStorage or sessionStorage (support both for compatibility)
-  const rootStudentId = localStorage.getItem('vibescore_root_student_id') || 
-                        sessionStorage.getItem('vibescore_root_student_id') || ''
-  
-  // Get current user's student ID from localStorage or sessionStorage
-  const studentId = localStorage.getItem('vibescore_student_id') || 
-                    sessionStorage.getItem('vibescore_student_id') || ''
+  const rootStudentId = getRootStudentId()
+  const studentId = getStudentId()
 
   useEffect(() => {
     const loadData = async () => {

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import ForceGraph2D from 'react-force-graph-2d'
 import { getUsers, getCurrentUser, renameTeam, getAllTeams } from '../services/api'
+import { getToken, getUserId } from '../utils/auth'
 import type { UserInfo } from '../services/types'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { MyAssignments } from './MyAssignments'
@@ -71,6 +72,7 @@ function UserNameRow({ user, getAvatarUrl, showNickname }: UserNameRowProps) {
 interface GraphNode {
   id: number
   name: string
+  nickname: string
   studentId: string
   userId: string
   isCaptain: boolean
@@ -168,8 +170,8 @@ export function Home() {
 
   useEffect(() => {
     const loadData = async () => {
-      const token = localStorage.getItem('vibescore_token') || sessionStorage.getItem('vibescore_token')
-      const userIdStr = localStorage.getItem('vibescore_user_id') || sessionStorage.getItem('vibescore_user_id')
+      const token = getToken()
+      const userIdStr = getUserId()
       
       if (token && userIdStr) {
         // First get all users to find the current user's student_id
@@ -295,12 +297,10 @@ export function Home() {
     })
 
     users.forEach(u => {
-      // Determine display name: use nickname/name if available, otherwise show "未绑定姓名"
-      const displayName = u.nickname || u.name || '未绑定姓名'
-      
       nodes.push({
         id: u.id,
-        name: displayName,
+        name: u.name || '未绑定姓名',
+        nickname: u.nickname || '获取不到用户名',
         studentId: u.student_id || '-',
         userId: u.user_id || '-',
         isCaptain: u.is_captain || false,
@@ -604,7 +604,6 @@ export function Home() {
                   node.fy = node.y
                 }}
                 nodeCanvasObject={(node: GraphNode, ctx, globalScale) => {
-                  const label = node.name
                   const subLabel = node.studentId
                   const fontSize = 12 / globalScale
                   const isHighlighted = connectedNodes === null || connectedNodes.nodes.has(node.id)
@@ -655,25 +654,25 @@ export function Home() {
                     ctx.textAlign = 'center'
                     ctx.textBaseline = 'middle'
                     
-                    // Name label
+                    // Name label (绑定姓名)
                     ctx.fillStyle = '#333'
-                    ctx.fillText(label, node.x!, node.y! + nodeSize + fontSize * 0.8)
+                    ctx.fillText(node.name, node.x!, node.y! + nodeSize + fontSize * 0.8)
+                    
+                    // Nickname label (@QQ昵称)
+                    ctx.fillStyle = '#666'
+                    ctx.font = `${fontSize * 0.9}px Sans-Serif`
+                    ctx.fillText('@' + node.nickname, node.x!, node.y! + nodeSize + fontSize * 2)
                     
                     // Student ID label
-                    ctx.fillStyle = '#666'
-                    ctx.fillText(subLabel, node.x!, node.y! + nodeSize + fontSize * 2)
+                    ctx.fillStyle = '#888'
+                    ctx.font = `${fontSize * 0.85}px Sans-Serif`
+                    ctx.fillText(subLabel, node.x!, node.y! + nodeSize + fontSize * 3.2)
                     
                     // Platform + User ID label
                     const platformUserInfo = `${node.platform} ${node.userId}`
                     ctx.fillStyle = '#94a3b8'
-                    ctx.font = `${fontSize * 0.85}px Sans-Serif`
-                    ctx.fillText(platformUserInfo, node.x!, node.y! + nodeSize + fontSize * 3.2)
-                    
-                    // Database ID label (on a new line)
-                    const dbIdInfo = `DB ID: ${node.id}`
-                    ctx.fillStyle = '#cbd5e1'
                     ctx.font = `${fontSize * 0.75}px Sans-Serif`
-                    ctx.fillText(dbIdInfo, node.x!, node.y! + nodeSize + fontSize * 4.2)
+                    ctx.fillText(platformUserInfo, node.x!, node.y! + nodeSize + fontSize * 4.2)
                   }
 
                   ctx.globalAlpha = 1

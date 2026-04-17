@@ -15,40 +15,63 @@ export interface Config {
   }
 }
 
+declare global {
+  interface Window {
+    APP_CONFIG?: Partial<Config> & {
+      server?: Partial<Config['server']>
+      webhook?: Partial<Config['webhook']>
+      log?: Partial<Config['log']>
+    }
+  }
+}
+
+const DEFAULTS: Config = {
+  server:  { host: 'localhost', port: 60327 },
+  apikey:  'test',
+  webhook: { host: '127.0.0.1', port: 60401 },
+  log:     { level: 'info' },
+}
+
 const loadConfig = (): Config => {
+  // 优先使用运行时配置（public/app-config.js，部署后可直接在服务器上编辑）
+  if (typeof window !== 'undefined' && window.APP_CONFIG) {
+    const r = window.APP_CONFIG
+    return {
+      server:  { ...DEFAULTS.server,  ...r.server  },
+      apikey:  r.apikey  ?? DEFAULTS.apikey,
+      webhook: { ...DEFAULTS.webhook, ...r.webhook },
+      log:     { ...DEFAULTS.log,     ...r.log     },
+    }
+  }
+
+  // 回退：build 时打包进来的 config/config.json
   try {
     const data = JSON.parse(configJson)
     return {
-      server: {
-        host: data.server?.host || 'localhost',
-        port: data.server?.port || 60327,
-      },
-      apikey: data.apikey || 'test',
-      webhook: {
-        host: data.webhook?.host || '127.0.0.1',
-        port: data.webhook?.port || 60401,
-      },
-      log: {
-        level: data.log?.level || 'info'
-      }
+      server:  { host: data.server?.host  || DEFAULTS.server.host,
+                 port: data.server?.port  || DEFAULTS.server.port },
+      apikey:  data.apikey  || DEFAULTS.apikey,
+      webhook: { host: data.webhook?.host || DEFAULTS.webhook.host,
+                 port: data.webhook?.port || DEFAULTS.webhook.port },
+      log:     { level: data.log?.level   || DEFAULTS.log.level },
     }
-  } catch (error) {
-    console.error('Error loading config:', error)
-    return {
-      server: { host: 'localhost', port: 60327 },
-      apikey: 'test',
-      webhook: { host: '127.0.0.1', port: 60401 },
-      log: { level: 'info' }
-    }
+  } catch {
+    return DEFAULTS
   }
 }
 
 export const config = loadConfig()
 
+/** 返回当前页面协议（https 或 http），避免 Mixed Content 问题 */
+const pageProtocol = (): string =>
+  typeof window !== 'undefined'
+    ? window.location.protocol.replace(':', '')
+    : 'http'
+
 export const getApiBaseUrl = () => {
   const { server, apikey } = config
   return {
-    baseUrl: `http://${server.host}:${server.port}`,
+    baseUrl: `${pageProtocol()}://${server.host}:${server.port}`,
     apikey,
   }
 }
@@ -60,5 +83,5 @@ export const getWebhookUrl = () => {
 
 export const getUploadsBaseUrl = () => {
   const { server } = config
-  return `http://${server.host}:${server.port}/uploads`
+  return `${pageProtocol()}://${server.host}:${server.port}/uploads`
 }

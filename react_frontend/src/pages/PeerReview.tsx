@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { getApiBaseUrl } from '../utils/config'
+import { getToken, getUserId } from '../utils/auth'
 import { getUsers } from '../services/api'
 import LoadingSpinner from '../components/LoadingSpinner'
 import './PeerReview.css'
@@ -120,8 +121,8 @@ export function PeerReview() {
 
   // 初始化：获取当前用户信息
   useEffect(() => {
-    const token = localStorage.getItem('vibescore_token')
-    const userIdStr = localStorage.getItem('vibescore_user_id')
+    const token = getToken()
+    const userIdStr = getUserId()
 
     if (!token || !userIdStr) {
       navigate('/login')

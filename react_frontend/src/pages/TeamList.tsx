@@ -73,10 +73,9 @@ export function TeamList() {
       <div className="teams-grid">
         {teams.map((team, index) => {
           const captain = team.find(m => m.is_captain)
-          const captainName = captain ? (captain.nickname || captain.name || captain.user_id) : '未命名'
-          const captainUserIdNickname = captain ? `(${captain.user_id}:${captain.nickname || captain.name || ''})` : ''
+          const captainName = captain ? (captain.name || '未绑定姓名') : '未命名'
+          const captainNickname = captain ? (captain.nickname || '获取不到用户名') : ''
           
-          // Get team name from first member's team_display_name
           const teamDisplayName = team[0]?.team_display_name || null
 
           return (
@@ -89,7 +88,7 @@ export function TeamList() {
                   <div className="team-size">{team.length} 人</div>
                 </div>
                 <div className="team-captain">
-                  组长：{captainName} {captainUserIdNickname}
+                  组长：{captainName} <span className="captain-nickname">(@{captainNickname})</span>
                 </div>
               </div>
               
@@ -106,7 +105,10 @@ export function TeamList() {
                     </div>
                     <div className="member-info-small">
                       <div className="member-name-small">
-                        {member.nickname || member.name || '未命名'}
+                        {member.name || '未绑定姓名'}
+                      </div>
+                      <div className="member-nickname-small">
+                        @{member.nickname || '获取不到用户名'}
                       </div>
                       <div className="member-details-small">
                         <span>ID: {member.user_id}</span>

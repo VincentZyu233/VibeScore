@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
+import { getStudentId, getRootStudentId } from '../utils/auth'
 import FileUpload from '../components/FileUpload'
 import './AssignmentSubmit.css'
 
@@ -7,11 +8,9 @@ const AssignmentSubmit: React.FC = () => {
   
   // Get student_id and assignment_id from URL params, localStorage, or sessionStorage
   const rootStudentId = searchParams.get('root_student_id') || 
-                        localStorage.getItem('vibescore_root_student_id') || 
-                        sessionStorage.getItem('vibescore_root_student_id') || ''
-  const studentId = searchParams.get('student_id') || 
-                    localStorage.getItem('vibescore_student_id') || 
-                    sessionStorage.getItem('vibescore_student_id') || ''
+                        getRootStudentId()
+  const studentId = searchParams.get('student_id') ||
+                    getStudentId()
   const assignmentIdParam = searchParams.get('assignment_id')
   const currentAssignmentId = assignmentIdParam ? parseInt(assignmentIdParam) : 1
 

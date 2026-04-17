@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getAllTeams } from '../services/api'
+import { getUserId } from '../utils/auth'
 import type { UserInfo } from '../services/api'
 import LoadingSpinner from '../components/LoadingSpinner'
 import './MyTeam.css'
@@ -17,7 +18,7 @@ export function MyTeam() {
         setError(null)
         
         // Get current user info from localStorage
-        const userIdStr = localStorage.getItem('vibescore_user_id') || sessionStorage.getItem('vibescore_user_id')
+        const userIdStr = getUserId()
         if (!userIdStr) {
           setError('请先登录')
           setLoading(false)
@@ -101,7 +102,10 @@ export function MyTeam() {
             <div className="meta-card captain-card">
               <span className="meta-icon">⭐</span>
               <div className="meta-content">
-                <span className="meta-value">{captain.nickname || captain.name || captain.user_id}</span>
+                <span className="meta-value">
+                  {captain.name || '未绑定姓名'}
+                  <span className="captain-nickname">(@{captain.nickname || '获取不到用户名'})</span>
+                </span>
                 <span className="meta-desc">小组长</span>
               </div>
             </div>
@@ -122,7 +126,10 @@ export function MyTeam() {
             </div>
             <div className="member-info">
               <div className="member-name">
-                {member.nickname || member.name || '未命名'}
+                {member.name || '未绑定姓名'}
+              </div>
+              <div className="member-nickname">
+                @{member.nickname || '获取不到用户名'}
               </div>
               <div className="member-details">
                 <span>ID: {member.user_id}</span>

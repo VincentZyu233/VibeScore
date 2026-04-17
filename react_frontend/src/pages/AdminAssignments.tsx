@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { getUserId, getStudentId } from '../utils/auth'
 import { getAssignments, createAssignment, updateAssignment, deleteAssignment, type Assignment, type CreateAssignmentRequest, type RatingDimension } from '../services/api'
 import LoadingSpinner from '../components/LoadingSpinner'
 import './AdminAssignments.css'
@@ -62,8 +63,8 @@ export function AdminAssignments() {
   // 验证分数总和
   const scoreValid = totalMaxScore === totalScore
 
-  const userId = localStorage.getItem('vibescore_user_id')
-  const studentId = localStorage.getItem('vibescore_student_id') || ''
+  const userId = getUserId()
+  const studentId = getStudentId()
 
   useEffect(() => {
     loadAssignments()
